@@ -1,0 +1,23 @@
+name: windows-off
+# Turns merging on and off many times on Windows.
+on:
+  push:
+    branches: [fix-windows-off]
+jobs:
+  off:
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - shell: pwsh
+        run: |
+          go build -o dist/faster-net.exe ./cmd/faster-net
+          scripts/fetch-wintun.ps1 -OutDir dist
+          scripts/windows-off-loop.ps1 dist\faster-net.exe

@@ -284,13 +284,18 @@ func (t *Tun) Close() {
 }
 
 func (t *Tun) teardown() {
+	step, done := traceOff()
+	defer done()
+	step("start")
 	if t.idx != 0 {
 		delRoutes(t.idx) // traffic falls straight back to the normal default route
 	}
+	step("routes deleted")
 	tunnel.T().SetProxy(&reject.Reject{})
 	if t.dev != nil {
 		t.dev.Close()
 	}
+	step("device closed")
 	if t.stk != nil {
 		done := make(chan struct{})
 		go func() { t.stk.Close(); t.stk.Wait(); close(done) }()
@@ -299,6 +304,7 @@ func (t *Tun) teardown() {
 		case <-time.After(5 * time.Second):
 		}
 	}
+	step("stack closed")
 	t.dev, t.stk, t.idx, t.on = nil, nil, 0, false
 }
 
