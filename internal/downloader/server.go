@@ -716,13 +716,42 @@ type modelMatch struct {
 // SaveDirs is where downloads may be saved besides the download folder.
 func SaveDirs() []string { return []string{modelsDir()} }
 
-// modelsDir is ComfyUI's shared model folder, or the download folder if ComfyUI isn't installed.
-func modelsDir() string {
-	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "Comfy-Desktop", "ComfyUI-Shared", "models")
-	if _, err := os.Stat(dir); err != nil {
-		return DefaultDownloadDir()
+// comfyDirs is where ComfyUI is usually installed; a folder need not exist.
+func comfyDirs() []string {
+	var dirs []string
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		dirs = append(dirs, filepath.Join(local, "Comfy-Desktop", "ComfyUI-Shared"))
 	}
-	return dir
+	if home, err := os.UserHomeDir(); err == nil {
+		dirs = append(dirs, filepath.Join(home, "Documents", "ComfyUI"), filepath.Join(home, "ComfyUI"))
+	}
+	return dirs
+}
+
+// modelsDir is ComfyUI's model folder, or the download folder if ComfyUI isn't installed.
+func modelsDir() string {
+	for _, dir := range comfyDirs() {
+		models := filepath.Join(dir, "models")
+		if fi, err := os.Stat(models); err == nil && fi.IsDir() {
+			return models
+		}
+	}
+	return DefaultDownloadDir()
+}
+
+// modelLists finds the model lists that ComfyUI Manager keeps, in its newer and older places.
+func modelLists() []string {
+	var lists []string
+	for _, dir := range comfyDirs() {
+		for _, place := range []string{
+			"user/__manager/cache", "user/default/ComfyUI-Manager/cache", "custom_nodes/ComfyUI-Manager", "custom_nodes/comfyui-manager",
+			".venv/Lib/site-packages/comfyui_manager",
+		} {
+			found, _ := filepath.Glob(filepath.Join(dir, filepath.FromSlash(place), "*model-list*.json"))
+			lists = append(lists, found...)
+		}
+	}
+	return lists
 }
 
 func (s *Server) handleModelResolve(w http.ResponseWriter, r *http.Request) {
@@ -735,11 +764,6 @@ func (s *Server) handleModelResolve(w http.ResponseWriter, r *http.Request) {
 
 	comfyBase := modelsDir()
 
-	searchDirs := []string{
-		`D:\AI-Video-Studio\ComfyUI\ComfyUI\ComfyUI\user\__manager\cache`,
-		`D:\AI-Video-Studio\ComfyUI\ComfyUI\ComfyUI\.venv\Lib\site-packages\comfyui_manager`,
-	}
-
 	type modelEntry struct {
 		Name     string `json:"name"`
 		Filename string `json:"filename"`
@@ -750,48 +774,28 @@ func (s *Server) handleModelResolve(w http.ResponseWriter, r *http.Request) {
 	var results []modelMatch
 	seen := make(map[string]bool)
 
-	for _, d := range searchDirs {
-		entries, err := filepath.Glob(filepath.Join(d, "*model-list*.json"))
+search:
+	for _, f := range modelLists() {
+		data, err := os.ReadFile(f)
 		if err != nil {
 			continue
 		}
-		for _, f := range entries {
-			data, err := os.ReadFile(f)
-			if err != nil {
-				continue
-			}
-			var ml struct {
-				Models []modelEntry `json:"models"`
-			}
-			if err := json.Unmarshal(data, &ml); err != nil {
-				continue
-			}
-			for _, m := range ml.Models {
-				fnLower := strings.ToLower(m.Filename)
-				nmLower := strings.ToLower(m.Name)
-				if (strings.Contains(fnLower, query) || strings.Contains(nmLower, query)) && m.URL != "" {
-					if !seen[m.URL] {
-						seen[m.URL] = true
-						targetDir := filepath.Join(comfyBase, filepath.FromSlash(m.SavePath))
-						results = append(results, modelMatch{
-							Name:      m.Name,
-							Filename:  m.Filename,
-							URL:       m.URL,
-							SavePath:  m.SavePath,
-							TargetDir: targetDir,
-						})
-						if len(results) >= 20 {
-							break
-						}
-					}
-				}
-			}
-			if len(results) >= 20 {
-				break
-			}
+		var ml struct {
+			Models []modelEntry `json:"models"`
 		}
-		if len(results) >= 20 {
-			break
+		if json.Unmarshal(data, &ml) != nil {
+			continue
+		}
+		for _, m := range ml.Models {
+			if m.URL == "" || seen[m.URL] || !strings.Contains(strings.ToLower(m.Filename+"\n"+m.Name), query) {
+				continue
+			}
+			seen[m.URL] = true
+			results = append(results, modelMatch{Name: m.Name, Filename: m.Filename, URL: m.URL, SavePath: m.SavePath,
+				TargetDir: filepath.Join(comfyBase, filepath.FromSlash(m.SavePath))})
+			if len(results) >= 20 {
+				break search
+			}
 		}
 	}
 

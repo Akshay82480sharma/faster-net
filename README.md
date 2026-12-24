@@ -41,6 +41,12 @@
 </p>
 
 <p align="center">
+  <img src="docs/app.png" width="760" alt="The FasterNet window: Wi-Fi, a USB phone and Ethernet drawn as three coloured lines that join into one, with the total speed and a graph of the last minute">
+  <br>
+  <sub>The app window, with sample speeds.</sub>
+</p>
+
+<p align="center">
   <img src="docs/demo.gif" width="600" alt="Speed test on a Mac with Wi-Fi and an Android phone: the faster-net menu shows both connections carrying traffic, and the download reaches about 326 Mbit/s">
   <br>
   <sub>Recorded with net-merge, on a Mac with Wi-Fi + an Android phone. The menu shows both connections working at once. <a href="docs/demo.mp4">Watch the full 45-second video.</a></sub>
@@ -51,11 +57,7 @@ You don't need an account, a server or a VPN.
 
 In net-merge's own test, with Wi-Fi + an Android USB tether + an iPhone hotspot and 9 downloads at once, the total
 was **232-303 Mbit/s**. The fastest connection alone gave about 121 Mbit/s. FasterNet hasn't been measured separately
-yet, and your result depends on your connections. The pictures below are from net-merge too.
-
-| Windows: hover the icon | Windows: the menu | macOS: the menu bar |
-|---|---|---|
-| ![Tooltip: Merging, speed of each adapter and the total](docs/tray-tooltip.png) | ![Menu: the total, each adapter with its provider and speed, tick boxes with icons, Pause Merging, version, Quit](docs/tray-menu.png) | ![macOS menu bar with the speed beside the icon, and the menu: Wi-Fi with its provider, tick boxes with icons, Start Merging, version, Quit](docs/tray-menu-macos.png) |
+yet, and your result depends on your connections.
 
 ## How it helps
 

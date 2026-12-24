@@ -10,7 +10,7 @@ import (
 	"faster-net/internal/nics"
 )
 
-func TestPlexoBridgeServer(t *testing.T) {
+func TestBridgeServer(t *testing.T) {
 	mgr := NewManager("", func() []nics.Nic {
 		return []nics.Nic{{Name: "MockAdapter", Index: 1}}
 	})
@@ -38,7 +38,7 @@ func TestPlexoBridgeServer(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&pingData); err != nil {
 		t.Fatalf("decode ping failed: %v", err)
 	}
-	if pingData["app"] != "plexo" || pingData["api"] != float64(1) {
+	if pingData["app"] != "faster-net" || pingData["api"] != float64(1) {
 		t.Fatalf("unexpected ping response: %v", pingData)
 	}
 

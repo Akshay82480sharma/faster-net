@@ -158,7 +158,7 @@ func TestDynamicAsymmetricDownload(t *testing.T) {
 	mgr := NewManager(tmpDir, func() []nics.Nic {
 		return []nics.Nic{
 			{Name: "Ethernet 3 (5G)", IP: nil},
-			{Name: "Wi-Fi (Hostel)", IP: nil},
+			{Name: "Wi-Fi", IP: nil},
 		}
 	})
 	mgr.concurrency = 2

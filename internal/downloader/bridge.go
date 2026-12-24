@@ -49,8 +49,10 @@ type BridgeConfirmRequest struct {
 	Token string `json:"token"`
 }
 
-// BridgeServer listens on ports 19288-19290 to provide seamless zero-config download
-// interception compatible with both FasterNet Turbo and Plexo browser extensions.
+// BridgeServer listens on ports 19288-19290 for browser extensions that hand over a download in two
+// steps, so that it never ends up in both the browser and FasterNet. The steps and messages are those
+// of Plexo's browser bridge (see THIRD-PARTY-NOTICES.md), but /ping says that this is FasterNet: an
+// extension made for Plexo looks for Plexo, and won't hand anything over.
 type BridgeServer struct {
 	listener net.Listener
 	mgr      *Manager
@@ -121,10 +123,9 @@ func (bs *BridgeServer) Close() error {
 func (bs *BridgeServer) handlePing(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"app":     "plexo",
-		"version": "1.0.0-rc.15",
+		"app":     "faster-net",
+		"version": "3.0.0",
 		"api":     1,
-		"engine":  "FasterNet Turbo v3.0 Pro",
 	})
 }
 

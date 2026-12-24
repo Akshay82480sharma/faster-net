@@ -14,7 +14,7 @@ func nic(name, ip string, w float64) nics.Nic {
 }
 
 func TestGameRoutingPinsTether(t *testing.T) {
-	wifi := nic("Wi-Fi", "10.74.6.107", 1)
+	wifi := nic("Wi-Fi", "192.168.7.107", 1)
 	phone := nic("Ethernet 3", "10.123.131.146", 1)
 	phone.Desc = "SAMSUNG Mobile USB Remote NDIS Network Device"
 	s := NewScheduler([]nics.Nic{wifi, phone})
@@ -545,7 +545,7 @@ func TestModeRoundRobinAndAggregate(t *testing.T) {
 func TestModeAggregateFlowInterleaving(t *testing.T) {
 	n1 := nic("Ethernet", "192.168.1.104", 1)
 	n2 := nic("Wi-Fi", "10.128.168.159", 1)
-	n3 := nic("Phone", "10.108.1.234", 1)
+	n3 := nic("Phone", "172.16.1.234", 1)
 	s := NewScheduler([]nics.Nic{n1, n2, n3})
 	s.SetMode(ModeAggregate)
 

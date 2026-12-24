@@ -24,6 +24,11 @@ The downloader's checks when resuming (is it still the same file, and does each 
 from [Prism](https://github.com/FortoGraphy/prism-download-manager), MIT, Copyright (c) 2026 Jan Sechovec and
 Prism contributors. No code was copied.
 
+## Plexo
+
+The browser bridge (`internal/downloader/bridge.go`) follows the hand-over steps, messages and ports of
+[Plexo](https://github.com/anmolkapil/plexo), MIT, Copyright (c) 2026 Anmol Kapil.
+
 ## Wintun
 
 The installer and portable zip include `wintun.dll`, the prebuilt, signed driver from

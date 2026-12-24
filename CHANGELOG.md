@@ -66,6 +66,10 @@ and adds everything below. The older versions in this file are net-merge's.
   first, and if you missed it, nothing seemed to happen.
 - **FasterNet keeps a log when started from the app**, in `%LOCALAPPDATA%\faster-net\faster-net.log`, and shows a
   message if it can't start. It used to wait unseen instead.
+- **The AI model search finds ComfyUI on any computer**, if it is the desktop app or in the usual folders. It only looked
+  in one folder that existed on the developer's PC.
+- **The browser bridge says it is FasterNet.** It used to answer as Plexo, so Plexo's own extension no longer hands
+  downloads to FasterNet.
 - **`Run-FasterNet.bat` no longer switches your hotspot on.** Share it from the app when you want to.
 - **Games really stay on one connection.** In earlier test builds this only worked for login and chat, not for the
   matches themselves.
