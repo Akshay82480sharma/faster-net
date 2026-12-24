@@ -68,6 +68,8 @@ and adds everything below. The older versions in this file are net-merge's.
   message if it can't start. It used to wait unseen instead.
 - **The AI model search finds ComfyUI on any computer**, if it is the desktop app or in the usual folders. It only looked
   in one folder that existed on the developer's PC.
+- **The browser extension no longer loses downloads.** The browser keeps its download until FasterNet has received the
+  first part, and carries on if FasterNet is closed or the site refuses it.
 - **The browser bridge says it is FasterNet.** It used to answer as Plexo, so Plexo's own extension no longer hands
   downloads to FasterNet.
 - **`Run-FasterNet.bat` no longer switches your hotspot on.** Share it from the app when you want to.

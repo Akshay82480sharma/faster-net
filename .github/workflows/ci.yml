@@ -23,6 +23,7 @@ jobs:
           sudo ifconfig lo0 alias 127.0.0.3/32
       - run: go vet ./...
       - run: go test ./...
+      - run: node scripts/extension-test.mjs
       - name: Cross-build darwin/amd64
         if: runner.os == 'macOS'
         run: CGO_ENABLED=1 GOARCH=amd64 go build -o /dev/null ./cmd/faster-net
