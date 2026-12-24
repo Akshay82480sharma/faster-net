@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 	wun "golang.zx2c4.com/wireguard/tun"
 
 	"faster-net/internal/logx"
@@ -30,7 +31,8 @@ const openHint = "Windows could not create the virtual adapter, see Troubleshoot
 var routes4win = [][2]string{{"0.0.0.0", "128.0.0.0"}, {"128.0.0.0", "128.0.0.0"}}
 
 func init() {
-	staleHook = restoreStrongHost
+	staleHook = func() { restoreStrongHost(); releaseSharing() }
+	closeHook = releaseSharing
 	keepDevice = true
 	prepareHook = ensureNetSetup
 	wun.WintunTunnelType = "faster-net"
@@ -77,7 +79,9 @@ func configure(name string, mtu int, ip4 netip.Prefix) (int, error) {
 	// Enable IP forwarding on faster-net so Windows Mobile Hotspot and ICS can relay traffic through the tunnel
 	_ = run("netsh", "interface", "ipv4", "set", "interface", "interface="+idx, "forwarding=enabled", "store=active")
 	// Anchor Windows Mobile Hotspot to share faster-net so phones & tablets receive combined multi-WAN speeds
-	_ = run("reg", "add", `HKLM\SYSTEM\CurrentControlSet\Services\icssvc\Settings`, "/v", "PreferredPublicInterface", "/t", "REG_BINARY", "/d", "7e5a0d3f1c9b524e8a471c6b2d9e5f30", "/f")
+	if e := shareOurs(registry.LOCAL_MACHINE, sharingKey); e != nil {
+		logx.Printf("warning: the hotspot can't share FasterNet by itself: %v\n", e)
+	}
 	// Windows gives Wintun adapters an MTU of 65535. Match the stack's MTU, so Windows sizes TCP
 	// segments to it and fragments bigger UDP datagrams instead of sending packets the stack drops.
 	mtuArg := "mtu=" + strconv.Itoa(mtu)

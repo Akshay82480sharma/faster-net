@@ -62,7 +62,8 @@ The first FasterNet release.
 - **A connection set to `never` stays unused**, also when the others are down.
 - **An adapter without internet no longer stops `speed` mode** from favouring the faster links.
 - **Priorities, overflow, mode and bypass changes apply at once**, without restarting FasterNet.
-- **Looking at the hotspot's state no longer changes a Windows setting.** That now only happens when you share.
+- **Windows' hotspot setting is put back** when FasterNet closes or is uninstalled. Looking at the hotspot's state no longer
+  changes it.
 - **The dashboard opens by itself on Linux.**
 - **The dashboard shows which connections really have internet.** It used to call all of them "up".
 - **Single addresses can go around FasterNet.** `faster-net bypass add 203.0.113.7` used to save them as a site name.

@@ -110,6 +110,9 @@ var openName = tunName
 // staleHook, if set by a platform, also clears what a crashed run left outside the adapter.
 var staleHook func()
 
+// closeHook, if set by a platform, puts back what outlives the adapter.
+var closeHook func()
+
 // prepareHook, if set by a platform, fixes what would stop the OS from creating the adapter.
 var prepareHook func()
 
@@ -275,6 +278,9 @@ func (t *Tun) Close() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.teardown()
+	if closeHook != nil {
+		closeHook()
+	}
 }
 
 func (t *Tun) teardown() {

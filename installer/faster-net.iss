@@ -71,6 +71,7 @@ Filename: "{app}\faster-net-tray.exe"; Parameters: "app"; Description: "Launch F
 
 [UninstallRun]
 Filename: "{app}\faster-net.exe"; Parameters: "autostart off"; Flags: runhidden; RunOnceId: "AutostartOff"
+Filename: "{app}\faster-net.exe"; Parameters: "cleanup"; Flags: runhidden; RunOnceId: "Cleanup"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\faster-net"
