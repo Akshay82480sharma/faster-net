@@ -35,9 +35,7 @@
 
 <p align="center">
   <a href="https://github.com/Akshay82480sharma/faster-net/actions/workflows/ci.yml"><img src="https://github.com/Akshay82480sharma/faster-net/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Akshay82480sharma/faster-net/releases"><img src="https://img.shields.io/github/v/release/Akshay82480sharma/faster-net" alt="Latest release"></a>
-  <a href="https://github.com/Akshay82480sharma/faster-net/releases"><img src="https://img.shields.io/github/downloads/Akshay82480sharma/faster-net/total" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Akshay82480sharma/faster-net" alt="Apache 2.0 license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache 2.0 license"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue" alt="Windows, macOS and Linux">
 </p>
 
