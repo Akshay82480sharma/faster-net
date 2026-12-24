@@ -34,6 +34,9 @@ type Balancer struct {
 	v6mode         atomic.Int32
 	VPN            VPNManager
 	Bypass         *BypassRuleManager
+
+	games      atomic.Pointer[GameTunnel] // see games.go
+	udpBlocked atomic.Int64               // when matches last needed the tunnel, in Unix seconds
 }
 
 func (b *Balancer) SetVPN(v VPNManager) { b.VPN = v }
@@ -315,7 +318,11 @@ func (b *Balancer) ListenUDPTarget(ctx context.Context, f Family, targetAddr net
 			lastErr = err
 			continue
 		}
-		return &slotPacketConn{PacketConn: pc, sl: sl, fam: f, s: b.S, udp: b.S.trackUDP(sl, f, appPort)}, nil
+		out := &slotPacketConn{PacketConn: pc, sl: sl, fam: f, s: b.S, udp: b.S.trackUDP(sl, f, appPort)}
+		if game && !bypass && f == Fam4 && !b.S.isUSBPhone(sl) { // a phone's own line isn't blocked
+			return b.matchWays(out), nil
+		}
+		return out, nil
 	}
 }
 

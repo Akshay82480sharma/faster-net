@@ -4,8 +4,11 @@ import (
 	"context"
 	"net"
 	"net/netip"
+	"strconv"
 	"sync"
 	"time"
+
+	"faster-net/internal/nics"
 )
 
 // slotConn counts a pinned TCP flow's bytes and releases its slot on Close. It exposes
@@ -97,6 +100,18 @@ func (c *slotConn) Close() error {
 		return c.Conn.Close()
 	}
 	return nil
+}
+
+// dialOver connects over one adapter that the caller has acquired. On success the connection owns the slot.
+func (b *Balancer) dialOver(ctx context.Context, sl *Slot, host string, port int) (net.Conn, error) {
+	d := net.Dialer{LocalAddr: &net.TCPAddr{IP: sl.ip(Fam4)}, Control: nics.ForceEgress(sl.Index(), false),
+		Timeout: b.ConnectTimeout, KeepAlive: b.S.keepAlive(sl)}
+	c, err := d.DialContext(ctx, "tcp4", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return nil, err
+	}
+	tc, _ := c.(*net.TCPConn)
+	return &slotConn{Conn: c, TCPConn: tc, sl: sl, fam: Fam4, s: b.S, activity: b.S.track(sl, Fam4)}, nil
 }
 
 // DialPinned is DialTCP for front-ends that hand the conn to someone else to pump.

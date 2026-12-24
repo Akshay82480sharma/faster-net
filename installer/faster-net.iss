@@ -27,7 +27,6 @@ MinVersion=10.0.17763
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-LicenseFile=LICENSE
 SourceDir=..
 OutputDir=dist
 OutputBaseFilename=FasterNet-Setup-v{#Version}

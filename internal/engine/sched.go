@@ -782,6 +782,12 @@ func (s *Scheduler) AcquireGame(f Family, skip map[string]struct{}) *Slot {
 	return nil
 }
 
+func (s *Scheduler) isUSBPhone(sl *Slot) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return sl.isTether
+}
+
 // AcquireNormal picks the adapter a connection would use without FasterNet: a working one that is not a
 // phone, if there is one. Always the same, so a private network behind it stays reachable.
 func (s *Scheduler) AcquireNormal(f Family, skip map[string]struct{}) *Slot {

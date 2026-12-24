@@ -125,7 +125,7 @@ var (
 type tunProxy struct{ b *engine.Balancer }
 
 func (p tunProxy) DialContext(ctx context.Context, m *M.Metadata) (net.Conn, error) {
-	conn, err := p.b.DialPinned(ctx, m.DstIP.Unmap().String(), int(m.DstPort))
+	conn, err := p.b.DialCaptured(ctx, m.DstIP.Unmap().String(), int(m.DstPort))
 	if err != nil {
 		return nil, err
 	}
