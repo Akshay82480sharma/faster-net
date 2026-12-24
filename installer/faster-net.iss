@@ -31,6 +31,7 @@ LicenseFile=LICENSE
 SourceDir=..
 OutputDir=dist
 OutputBaseFilename=FasterNet-Setup-v{#Version}
+SetupIconFile=assets\faster-net.ico
 UninstallDisplayIcon={app}\faster-net.ico
 CloseApplications=no
 ; Uninstall removes %LOCALAPPDATA%\faster-net (status/log files) of the user who installed.
