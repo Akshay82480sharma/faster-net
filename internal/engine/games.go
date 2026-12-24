@@ -53,6 +53,7 @@ func (b *Balancer) SetGameTunnel(t GameTunnel) {
 		old = b.games.Swap(&t)
 	}
 	b.udpBlocked.Store(0)
+	b.phoneBlocked.Store(0)
 	if old != nil {
 		(*old).Close()
 	}
@@ -81,29 +82,95 @@ func (b *Balancer) DialCaptured(ctx context.Context, host string, port int) (net
 	return &namedConn{b: b, host: host, port: port, ready: make(chan struct{}), done: make(chan struct{})}, nil
 }
 
-// dialGameSite connects to a game's site: over a USB phone, through the tunnel, or as usual.
-func (b *Balancer) dialGameSite(ctx context.Context, host string, port int) (net.Conn, error) {
-	if sl := b.S.AcquireGame(Fam4, nil); sl != nil {
-		if b.S.isUSBPhone(sl) { // its own line isn't blocked
-			if c, err := b.dialOver(ctx, sl, host, port); err == nil {
-				return c, nil
+// dialGameSite connects to a game's site and sends the client's first message: over a USB phone, through
+// the tunnel, or as usual. A phone only counts if the site answers over it. It may be on the very network
+// that blocks the game, and then the connection opens and is cut once the name was sent.
+func (b *Balancer) dialGameSite(ctx context.Context, host string, port int, hello []byte) (net.Conn, error) {
+	send := func(c net.Conn, err error) (net.Conn, error) {
+		if err == nil {
+			if _, err = c.Write(hello); err != nil {
+				c.Close()
 			}
 		}
-		b.S.ReleaseFor(sl, Fam4)
+		if err != nil {
+			return nil, err
+		}
+		return c, nil
+	}
+	if time.Since(time.Unix(b.phoneBlocked.Load(), 0)) > blockMemory {
+		if sl := b.S.AcquireGame(Fam4, nil); sl != nil && b.S.isUSBPhone(sl) {
+			if c, err := b.dialOver(ctx, sl, host, port); err != nil {
+				b.S.ReleaseFor(sl, Fam4)
+			} else if c, err = send(c, nil); err == nil {
+				if c, err = answered(c); err == nil {
+					return c, nil
+				}
+				b.phoneBlocked.Store(time.Now().Unix())
+			}
+		} else if sl != nil {
+			b.S.ReleaseFor(sl, Fam4)
+		}
 	}
 	if t := b.GameTunnel(); t != nil {
 		if sl := b.S.AcquireNormal(Fam4, nil); sl != nil {
-			c, err := t.DialTCP(ctx, sl, host, port)
+			c, err := send(t.DialTCP(ctx, sl, host, port))
 			b.S.ReleaseFor(sl, Fam4)
 			if err == nil {
 				return c, nil
 			}
 		}
 	}
-	return b.DialPinned(ctx, host, port)
+	return send(b.DialPinned(ctx, host, port))
+}
+
+// answered waits for a site's first bytes and returns a connection that still delivers them.
+func answered(c net.Conn) (net.Conn, error) {
+	buf := make([]byte, 4<<10)
+	c.SetReadDeadline(time.Now().Add(answerPatience))
+	n, err := c.Read(buf)
+	if n == 0 {
+		c.Close()
+		if err == nil {
+			err = io.ErrNoProgress
+		}
+		return nil, err
+	}
+	c.SetReadDeadline(time.Time{})
+	return &answeredConn{Conn: c, first: buf[:n]}, nil
+}
+
+type answeredConn struct {
+	net.Conn
+	first []byte
+}
+
+func (c *answeredConn) Read(p []byte) (int, error) {
+	if len(c.first) > 0 {
+		n := copy(p, c.first)
+		c.first = c.first[n:]
+		return n, nil
+	}
+	return c.Conn.Read(p)
+}
+
+func (c *answeredConn) CloseRead() error {
+	if h, ok := c.Conn.(interface{ CloseRead() error }); ok {
+		return h.CloseRead()
+	}
+	return nil
+}
+
+func (c *answeredConn) CloseWrite() error {
+	if h, ok := c.Conn.(interface{ CloseWrite() error }); ok {
+		return h.CloseWrite()
+	}
+	return nil
 }
 
 const (
+	answerPatience = 3 * time.Second
+	blockMemory    = 10 * time.Minute // how long a phone whose line is blocked too is left out for games' sites
+
 	namePatience = 2 * time.Second // for the rest of a first message that came in parts
 	maxHello     = 16 << 10
 	dialPatience = 20 * time.Second
@@ -180,16 +247,16 @@ func (c *namedConn) start(name string) {
 	}()
 	var conn net.Conn
 	var err error
+	c.mu.Lock()
+	hello := c.hello // whole: later writes wait until ready is closed
+	c.mu.Unlock()
 	if isGameSite(name) {
-		conn, err = c.b.dialGameSite(ctx, c.host, c.port)
-	} else {
-		conn, err = c.b.DialPinned(ctx, c.host, c.port)
+		conn, err = c.b.dialGameSite(ctx, c.host, c.port, hello)
+	} else if conn, err = c.b.DialPinned(ctx, c.host, c.port); err == nil && len(hello) > 0 {
+		_, err = conn.Write(hello)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if err == nil && len(c.hello) > 0 {
-		_, err = conn.Write(c.hello)
-	}
 	select {
 	case <-c.done:
 		if err == nil {

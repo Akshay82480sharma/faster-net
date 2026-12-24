@@ -232,3 +232,32 @@ func TestMatchFallsBackToTheTunnel(t *testing.T) {
 		}
 	}
 }
+
+// A phone on the same Wi-Fi passes the block on.
+func TestBlockedPhoneIsLeftOut(t *testing.T) {
+	site := httptest.NewTLSServer(nil)
+	defer site.Close()
+	server := site.Listener.Addr().String()
+	port := blockingNet(t, server)
+	phone := nic("Ethernet 3", "127.0.0.1", 1)
+	phone.Desc = "SAMSUNG Mobile USB Remote NDIS Network Device"
+	b := NewBalancer(NewScheduler([]nics.Nic{nic("Wi-Fi", "127.0.0.1", 1), phone}))
+	tun := &fakeTunnel{server: server}
+	b.SetGameTunnel(tun)
+	for range 3 {
+		if err := get(b, port, "auth.riotgames.com"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := tun.dials.Load(); n != 3 {
+		t.Errorf("%d of 3 connections used the tunnel", n)
+	}
+	for _, s := range b.S.Snapshot() {
+		if s.Active != 0 {
+			t.Errorf("%s still counts %d connections", s.Name, s.Active)
+		}
+		if s.Name == "Ethernet 3" && s.Total != 1 {
+			t.Errorf("the blocked phone was tried %d times, want once", s.Total)
+		}
+	}
+}

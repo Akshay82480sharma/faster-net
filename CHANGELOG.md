@@ -30,7 +30,7 @@ and adds everything below. The older versions in this file are net-merge's.
 - **Blocked games get through.** Some hostels, colleges and offices cut connections to Riot's games and Steam. Choose
   a WireGuard file under *Settings > Games*, or run `faster-net game-tunnel <file.conf>`. Only those games' sign-in goes
   through the tunnel. Matches stay direct for a lower ping, and use the tunnel if nothing answers. With a USB phone, games
-  use its mobile data instead. It works with a single connection too.
+  use its line instead, if they answer there. It works with a single connection too.
 - **Connection priorities.** `faster-net priority <adapter> always|secondary|backup|never` decides when a
   connection is used, and `faster-net overflow <Mbit/s>` sets the speed at which secondary ones join in.
 - **Balancing modes** with `faster-net mode`: `aggregate` shares new connections out evenly, `speed` favours
