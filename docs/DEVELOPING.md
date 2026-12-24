@@ -21,7 +21,7 @@ faster-net version
 Flags for `tray`/`run`/`socks`: `-include "WiFi,Ethernet"` (only these adapters), `-weight "Name=3"`
 (fixed weight instead of measured), `-ipv6 auto|on|off`, `-mtu 9000` (virtual adapter MTU, see below),
 `-vpn "socks5://user:pass@host:1080"` (SOCKS5 or HTTPS proxy), `-vpn-conf file` (the same as a JSON file; WireGuard files are
-refused, there is no WireGuard client yet), `-vpn-killswitch=true` (block traffic if the proxy fails), `-vpn-dns 1.1.1.1:53`,
+refused here; the WireGuard client in `internal/gametunnel` only carries blocked games), `-vpn-killswitch=true` (block traffic if the proxy fails), `-vpn-dns 1.1.1.1:53`,
 `-pprof 127.0.0.1:6060` (Go profiler, loopback only), `-log file`, `-phone-cooling` (hold a phone hotspot
 to `-phone-cool` after long heavy use; default: the tray's saved choice, off unless ticked), `-phone-cool 20`
 (Mbit/s for that, 0 = never), `-phone "Name"` (treat this adapter as a phone hotspot too).

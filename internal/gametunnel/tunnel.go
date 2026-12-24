@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -264,4 +265,22 @@ func resolve(ctx context.Context, host string, sl *engine.Slot) (netip.Addr, err
 		last = err
 	}
 	return netip.Addr{}, last
+}
+
+// Load reads and checks a WireGuard file.
+func Load(path string) (*Tunnel, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return Parse(string(b))
+}
+
+// Parse checks the text of a WireGuard file.
+func Parse(conf string) (*Tunnel, error) {
+	c, err := vpn.ParseWireGuard(conf)
+	if err != nil {
+		return nil, err
+	}
+	return New(c)
 }

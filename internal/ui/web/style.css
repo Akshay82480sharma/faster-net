@@ -30,13 +30,16 @@ nav a:hover{color:var(--ink)}
 nav a[aria-current]{background:var(--ink);color:var(--bg)}
 nav b{margin-left:auto;font-size:13px}
 
-main{overflow:auto;padding:32px clamp(16px,4vw,48px) 48px}
+main{position:relative;overflow:auto;padding:32px clamp(16px,4vw,48px) 48px}
 section{max-width:1040px;margin-inline:auto;display:grid;gap:24px}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;flex-wrap:wrap}
 .hero>div{flex:1 1 320px}
 
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
 button{padding:0 18px;border:1px solid var(--edge);background:none;cursor:pointer;white-space:nowrap}
+.button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--edge);border-radius:8px;cursor:pointer}
+.button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.bar:focus-within .button{outline:2px solid var(--s1);outline-offset:2px}
 button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 button:disabled{opacity:.5;cursor:default;background:none}
 .primary,.power{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}

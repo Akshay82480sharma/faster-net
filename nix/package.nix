@@ -19,7 +19,7 @@
     ];
   };
 
-  vendorHash = "sha256-Px4B4SpIxul/b96P6J4vj49K6UYEKfOi1mlnfh9EBiM=";
+  vendorHash = "sha256-e+0qa1EZ/+G7jsOZ+1P49PMmdqalOHpTMpRtHl5TXfY=";
   subPackages = [ "cmd/faster-net" ];
   env.CGO_ENABLED = 0;
   ldflags = [

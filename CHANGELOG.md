@@ -27,6 +27,10 @@ and adds everything below. The older versions in this file are net-merge's.
 - **Games stay on one connection.** Traffic on the ports used by Valorant, CS2 and some other games goes over a
   USB phone if one is plugged in, instead of moving between connections. Choose another adapter with
   `-game-nic`.
+- **Blocked games get through.** Some hostels, colleges and offices cut connections to Riot's games and Steam. Choose
+  a WireGuard file under *Settings > Games*, or run `faster-net game-tunnel <file.conf>`. Only those games' sign-in goes
+  through the tunnel. Matches stay direct for a lower ping, and use the tunnel if nothing answers. With a USB phone, games
+  use its mobile data instead. It works with a single connection too.
 - **Connection priorities.** `faster-net priority <adapter> always|secondary|backup|never` decides when a
   connection is used, and `faster-net overflow <Mbit/s>` sets the speed at which secondary ones join in.
 - **Balancing modes** with `faster-net mode`: `aggregate` shares new connections out evenly, `speed` favours
@@ -93,7 +97,8 @@ and adds everything below. The older versions in this file are net-merge's.
   ComfyUI's model folder. If you have an earlier build, replace it.
 
 ### Known limits
-- **WireGuard isn't supported yet.** FasterNet says so and doesn't start if you give it a WireGuard file.
+- **WireGuard only works for blocked games,** not as a proxy for everything. FasterNet says so and doesn't start if you give
+  `-vpn-conf` a WireGuard file.
 - **`redundant` mode doesn't send anything twice.** For now it picks the link with the fewest connections.
 - **The streaming bypass list only matches site names in SOCKS5 mode** (`faster-net socks`), not when FasterNet
   handles the whole computer.

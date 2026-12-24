@@ -20,6 +20,7 @@ type SpeedifyConfig struct {
 	BypassDomains []string          `json:"bypass_domains"`
 	BypassIPs     []string          `json:"bypass_ips"`
 	BypassPorts   []int             `json:"bypass_ports"`
+	GameTunnel    bool              `json:"game_tunnel,omitempty"` // blocked games may use the tunnel in GameTunnelPath
 }
 
 func SpeedifyConfigPath(dir string) string {

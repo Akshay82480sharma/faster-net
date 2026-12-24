@@ -17,7 +17,9 @@ function Invoke-Native {
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3, got '$Version'" }
 
-Get-Process -Name 'faster-net', 'faster-net-tray' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+# Only copies started from dist hold its files; an installed one may go on running.
+Get-Process -Name 'faster-net', 'faster-net-tray' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -like "$(Get-Location)\dist\faster-net*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 
 if (-not (Test-Path dist)) {
     New-Item -ItemType Directory dist | Out-Null

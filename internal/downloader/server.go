@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"faster-net/internal/engine"
+	"faster-net/internal/gametunnel"
 	"faster-net/internal/hotspot"
 	"faster-net/internal/logx"
 	"faster-net/internal/nics"
@@ -90,6 +91,7 @@ func StartServer(addr string, mgr *Manager) (*Server, error) {
 	mux.HandleFunc("/api/events", guard(http.MethodGet, false, s.handleEvents))
 	mux.HandleFunc("/api/open-folder", guard(http.MethodPost, false, s.handleOpenFolder))
 	mux.HandleFunc("/api/engine/deconflict", guard(http.MethodPost, false, s.handleDeconflict))
+	mux.HandleFunc("/api/games/tunnel", guard(http.MethodPost, false, s.handleGameTunnel))
 	mux.HandleFunc("/api/engine/elevate", guard(http.MethodPost, false, s.handleElevate))
 	mux.HandleFunc("/api/engine/toggle", guard(http.MethodPost, false, s.handleEngineToggle))
 	mux.HandleFunc("/api/vpn/toggle", guard(http.MethodPost, false, s.handleVpnToggle))
@@ -247,8 +249,9 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	spCfg, _ := state.LoadSpeedifyConfig(state.DefaultDir())
 	prefs, _ := state.LoadTrayPreferences(state.DefaultDir())
 	// Only the engine knows whether a connection reaches the internet, and only while merging.
-	checked := map[string]engine.SlotStats{}
+	checked, gameTunnel := map[string]engine.SlotStats{}, ""
 	if st, on := state.Read(state.DefaultDir()); on && engineActive {
+		gameTunnel = st.GameTunnel
 		for _, n := range st.NICs {
 			checked[n.Name] = n
 		}
@@ -307,6 +310,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		overflowMbps = spCfg.OverflowMbps
 	}
 
+	_, tunnelSet := os.Stat(state.GameTunnelPath(state.DefaultDir()))
 	canMerge := s.engineToggler != nil || platform.InstanceRunning()
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":          "online",
@@ -320,7 +324,10 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"vpn_state":       vpnState, // "" if no proxy is set up
 		"mode":            mode,
 		"overflow_mbps":   overflowMbps,
-		"adapters":        adaptersList,
+		"game_tunnel": map[string]any{ // state is "" unless merging is on
+			"set": tunnelSet == nil, "on": spCfg != nil && spCfg.GameTunnel, "state": gameTunnel,
+		},
+		"adapters": adaptersList,
 	})
 }
 
@@ -484,6 +491,43 @@ func (s *Server) handleElevate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// handleGameTunnel switches the tunnel for blocked games, or sets it up from a WireGuard file's text.
+func (s *Server) handleGameTunnel(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Enable bool   `json:"enable"`
+		Conf   string `json:"conf"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+	dir := state.DefaultDir()
+	if req.Conf != "" {
+		if _, err := gametunnel.Parse(req.Conf); err != nil {
+			http.Error(w, "this is not a usable WireGuard file: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := state.SaveGameTunnel(dir, []byte(req.Conf)); err != nil {
+			http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else if _, err := gametunnel.Load(state.GameTunnelPath(dir)); err != nil && req.Enable {
+		http.Error(w, "choose a WireGuard file first", http.StatusConflict)
+		return
+	}
+	cfg, err := state.LoadSpeedifyConfig(dir)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	cfg.GameTunnel = req.Enable
+	if err := state.SaveSpeedifyConfig(dir, cfg); err != nil {
+		http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
 func (s *Server) handleEngineToggle(w http.ResponseWriter, r *http.Request) {

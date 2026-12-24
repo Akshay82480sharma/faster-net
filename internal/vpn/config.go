@@ -211,6 +211,15 @@ func ParseWireGuardFile(path string) (*Config, error) {
 	return cfg, nil
 }
 
+// ParseWireGuard reads the text of a WireGuard .conf file.
+func ParseWireGuard(content string) (*WireGuardConfig, error) {
+	c, err := parseWireGuardData(content)
+	if err != nil {
+		return nil, err
+	}
+	return c.WireGuard, nil
+}
+
 func parseWireGuardData(content string) (*Config, error) {
 	wg := &WireGuardConfig{}
 	cfg := DefaultConfig()

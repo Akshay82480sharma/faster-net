@@ -480,6 +480,9 @@ func (u *trayUI) usable() (n int) {
 			n++
 		}
 	}
+	if n == 1 && u.bal.GameTunnel() != nil {
+		return 2 // blocked games need FasterNet on, also with a single connection
+	}
 	return n
 }
 

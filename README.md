@@ -22,7 +22,9 @@
 - **Priorities and modes** to decide when each connection is used, for example to save mobile data.
 - **Several USB phones at once**, and sharing the combined connection through Windows Mobile Hotspot.
 - **Optional proxy support:** SOCKS5, HTTPS or the Cloudflare WARP app. FasterNet isn't a VPN and doesn't encrypt
-  your traffic itself. WireGuard isn't supported yet.
+  your traffic itself. WireGuard only works for blocked games, see below.
+- **Blocked games get through:** if your network cuts Riot's games or Steam, their sign-in can go through a WireGuard
+  tunnel while everything else keeps its speed. Set it up in *Settings > Games*. Check that your network's rules allow it.
 
 <p align="center">
   <a href="https://github.com/Akshay82480sharma/faster-net/releases/latest">Download</a> ·
@@ -446,6 +448,7 @@ faster-net on | off        start / pause merging in the running tray
 faster-net quit            pause and close the tray
 faster-net status | list   live numbers / which connections are used
 faster-net download <url>  download over all connections; run it again to go on after a stop
+faster-net game-tunnel <file.conf>|on|off|status   get games through a network that blocks them
 faster-net alias "Ethernet 5" "Home"   show an adapter under your own name
 faster-net internet-check  how each connection is checked for internet (see Troubleshooting)
 faster-net autostart on|off|status
@@ -472,6 +475,7 @@ with it, it connects to:
 - `1.1.1.1` and `8.8.8.8` (Cloudflare and Google), to see whether each connection has internet. No data is sent.
   With another *Internet Check* it is Microsoft and Apple, AliDNS, or DNS servers, which are asked for a random name
   under `check.buildwithsoul.tech`.
+- The server in your WireGuard file, only if you set one up for blocked games and use such a game.
 - `api.github.com`, to read the newest version number at start and every 6 hours, unless you untick
   *Check For Updates*.
 

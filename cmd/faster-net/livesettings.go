@@ -1,10 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"time"
 
 	"faster-net/internal/engine"
+	"faster-net/internal/gametunnel"
 	"faster-net/internal/logx"
 	"faster-net/internal/state"
 )
@@ -19,9 +21,39 @@ type liveSettings struct {
 
 	modTime time.Time
 	size    int64
+
+	tunnel     string // which game tunnel is in place, "" for none
+	wantTunnel bool
+}
+
+// applyTunnel installs the tunnel for blocked games when it is switched on or its file changes.
+func (l *liveSettings) applyTunnel() {
+	want := ""
+	path := state.GameTunnelPath(l.dir)
+	if l.wantTunnel {
+		if fi, err := os.Stat(path); err == nil {
+			want = fmt.Sprint(fi.ModTime().UnixNano(), fi.Size())
+		}
+	}
+	if want == l.tunnel {
+		return
+	}
+	l.tunnel = want
+	if want == "" {
+		l.bal.SetGameTunnel(nil)
+		return
+	}
+	t, err := gametunnel.Load(path)
+	if err != nil {
+		logx.Printf("warning: the game tunnel's file can't be used: %v\n", err)
+		l.bal.SetGameTunnel(nil)
+		return
+	}
+	l.bal.SetGameTunnel(t)
 }
 
 func (l *liveSettings) apply() {
+	defer l.applyTunnel()
 	fi, err := os.Stat(state.SpeedifyConfigPath(l.dir))
 	if err != nil || (fi.ModTime().Equal(l.modTime) && fi.Size() == l.size) {
 		return
@@ -34,6 +66,7 @@ func (l *liveSettings) apply() {
 	}
 	l.sched.SetPriorities(cfg.Priorities)
 	l.sched.SetOverflow(cfg.OverflowMbps)
+	l.wantTunnel = cfg.GameTunnel
 	if m, ok := engine.ParseMode(cfg.Mode); ok && !l.fixedMode {
 		l.sched.SetMode(m)
 	}

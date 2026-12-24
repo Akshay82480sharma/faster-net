@@ -35,6 +35,7 @@ type Status struct {
 	VPN          string  `json:"vpn,omitempty"`
 	VPNActive    bool    `json:"vpn_active,omitempty"`
 	VPNState     string  `json:"vpn_state,omitempty"`
+	GameTunnel   string  `json:"game_tunnel,omitempty"` // waiting, working or failing; "" if it is off
 	OverflowMbps float64 `json:"overflow_mbps,omitempty"`
 	BondingMode  string  `json:"bonding_mode,omitempty"`
 }

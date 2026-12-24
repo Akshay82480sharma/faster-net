@@ -15,7 +15,7 @@ func TestGameUDPUsesThePhone(t *testing.T) {
 	b := NewBalancer(NewScheduler([]nics.Nic{nic("Wi-Fi", "127.0.0.1", 1), phone}))
 	used := func(port int) map[string]int {
 		seen := map[string]int{}
-		for i := 0; i < 6; i++ {
+		for i := 0; i < 40; i++ { // each is a random pick, so few of them could all land on one link
 			pc, err := b.ListenUDPTarget(context.Background(), Fam4, &net.UDPAddr{IP: net.ParseIP("203.0.113.1"), Port: port}, 0)
 			if err != nil {
 				t.Fatal(err)
@@ -25,7 +25,7 @@ func TestGameUDPUsesThePhone(t *testing.T) {
 		}
 		return seen
 	}
-	if got := used(7500); got["127.0.0.2"] != 6 {
+	if got := used(7500); got["127.0.0.2"] != 40 {
 		t.Errorf("game flows used %v, want only the phone", got)
 	}
 	if got := used(443); got["127.0.0.1"] == 0 || got["127.0.0.2"] == 0 {

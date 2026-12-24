@@ -123,7 +123,7 @@ function showStatus(s) {
   $("heroText").textContent = asking ? "Choose Yes when Windows asks for permission. If you don't see the question, look for a shield flashing on the taskbar."
     : s.can_ask ? (adapters.length > 1 ? "Press Start merging to use them together. Windows asks for permission first." : "Merging needs two or more. Windows asks for permission when you start.")
     : !s.can_merge ? "Merging needs administrator rights. Close FasterNet, start it again and choose Yes when Windows asks."
-    : on ? (usable.length > 1 ? "New connections are shared out over all of them." : "Add another one to get more speed.")
+    : on ? (usable.length > 1 ? "New connections are shared out over all of them." : s.game_tunnel?.on ? "Blocked games have a way through. Add another connection to get more speed." : "Add another one to get more speed.")
     : adapters.length > 1 ? "Merging is off, so your apps use one of them." : "FasterNet needs two or more to make a difference.";
   $("addPhone").hidden = adapters.length > 1;
   $("totalDown").textContent = speed(s.total_down_mbps);
@@ -136,6 +136,7 @@ function showStatus(s) {
   for (const r of document.getElementsByName("mode")) r.checked = r.value === s.mode;
   if (document.activeElement !== $("overflow") && !$("overflow").dataset.dirty) $("overflow").value = s.overflow_mbps > 0 ? s.overflow_mbps : "";
   showProxy(s.vpn_state || "none", s.vpn_summary);
+  showTunnel(s.game_tunnel || {}, on);
   const phone = adapters.find(a => a.is_tether);
   $("gameText").textContent = phone ? `That is ${label(phone.name)}, your USB phone.` : "That is a USB phone if one is plugged in; right now there is none.";
 }
@@ -441,6 +442,28 @@ function showProxy(state, summary) {
   $("proxySwitch").checked = set && state !== "off";
 }
 $("proxySwitch").addEventListener("change", e => act(null, async () => { try { await api("vpn/toggle", { enable: e.target.checked }); } finally { poll(); } }));
+// Blocked games: a tunnel only for their sites, so everything else keeps its speed.
+function showTunnel(t, on) {
+  const text = !t.set ? "Your network blocks a game? Choose a WireGuard file, for example one for Cloudflare WARP or your own VPN."
+    : !t.on ? "Off. Games connect like everything else."
+    : !on ? "On, but it only works while merging is on. One connection is enough."
+    : { waiting: "On. No game has needed it yet.", working: "Working: a game got through.", failing: "The tunnel isn't answering. Your network may block it too, or the file is out of date." }[t.state] || "Starting";
+  $("tunnelText").textContent = text;
+  $("tunnelText").classList.toggle("bad", !!(t.on && on && t.state === "failing"));
+  $("tunnelSwitch").disabled = !t.set;
+  $("tunnelSwitch").checked = t.set && t.on;
+  $("tunnelPick").textContent = t.set ? "Change WireGuard file" : "Choose WireGuard file";
+}
+$("tunnelSwitch").addEventListener("change", e => act(null, async () => { try { await api("games/tunnel", { enable: e.target.checked }); } finally { poll(); } }));
+$("tunnelFile").addEventListener("change", e => act(null, async () => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > 20000) throw new Error("that file is too big to be a WireGuard file");
+  await api("games/tunnel", { enable: true, conf: await file.text() });
+  toast("Blocked games now have a way through");
+  poll();
+}));
 $("extBtn").addEventListener("click", e => act(e.target, () => api("open-folder", { path: "extension" })));
 $("fixBtn").addEventListener("click", e => act(e.target, async () => { const r = await api("engine/deconflict", {}); toast((r && r.message) || "Checked"); }));
 

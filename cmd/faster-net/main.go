@@ -42,6 +42,7 @@ const usage = `FasterNet v3.0: use Wi-Fi, Ethernet and phone internet at the sam
                        that block 1.1.1.1 and 8.8.8.8 (run it alone for the choices)
   faster-net socks      plain SOCKS5 proxy on 127.0.0.1:1080 (no admin, per-app)
   faster-net vpn on [proxy]|off|status  send traffic through a SOCKS5 or HTTPS proxy
+  faster-net game-tunnel <file.conf>|on|off|status  get games through a network that blocks them
   faster-net hotspot [bond|status|on|off]  share merged combined speed to phones/tablets via Mobile Hotspot
   faster-net tethers    show all connected phone USB tethers and conflict status
   faster-net fix-tethers automatically resolve IP collisions among multiple phones
@@ -345,7 +346,12 @@ func (c *common) boot(mode func() string) (*engine.Scheduler, *engine.Balancer, 
 						vpnActive = bal.VPN.IsActive()
 						vpnState = bal.VPN.State()
 					}
+					gameTunnel := ""
+					if t := bal.GameTunnel(); t != nil {
+						gameTunnel = t.State()
+					}
 					state.Write(c.stateDir, state.Status{
+						GameTunnel:   gameTunnel,
 						PID:          os.Getpid(),
 						Mode:         m,
 						V6:           bal.V6State(),
@@ -480,6 +486,8 @@ func main() {
 		cmdStatus(args)
 	case "limit":
 		cmdLimit(args)
+	case "game-tunnel":
+		cmdGameTunnel(args)
 	case "vpn":
 		cmdVPN(args)
 	case "tethers":
