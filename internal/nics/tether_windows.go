@@ -33,24 +33,6 @@ var (
 	tetherStateDir = filepath.Join(os.TempDir(), "faster-net-tethers.txt")
 )
 
-// IsPhoneTether checks if an interface name or description matches mobile USB tethering hardware.
-func IsPhoneTether(name, desc string) bool {
-	combined := strings.ToLower(desc + " " + name)
-	return strings.Contains(combined, "rndis") ||
-		strings.Contains(combined, "remote ndis") ||
-		strings.Contains(combined, "apple mobile") ||
-		strings.Contains(combined, "iphone") ||
-		strings.Contains(combined, "samsung mobile") ||
-		strings.Contains(combined, "huawei") ||
-		strings.Contains(combined, "qualcomm") ||
-		strings.Contains(combined, "motorola") ||
-		strings.Contains(combined, "xiaomi") ||
-		strings.Contains(combined, "oneplus") ||
-		strings.Contains(combined, "pixel") ||
-		strings.Contains(combined, "tether") ||
-		strings.Contains(combined, "cdc ncm")
-}
-
 // DetectTethers scans all network interfaces and identifies USB tethering devices (Android, iPhone, etc.).
 func DetectTethers() ([]TetherInfo, error) {
 	ifaces, err := net.Interfaces()

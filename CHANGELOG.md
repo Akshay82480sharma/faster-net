@@ -70,6 +70,8 @@ and adds everything below. The older versions in this file are net-merge's.
   in one folder that existed on the developer's PC.
 - **The browser extension no longer loses downloads.** The browser keeps its download until FasterNet has received the
   first part, and carries on if FasterNet is closed or the site refuses it.
+- **USB phones are recognised on Linux and macOS too**, so games stay on them there as well. On Windows, built-in Qualcomm
+  Wi-Fi and network cards are no longer taken for a phone.
 - **The browser bridge says it is FasterNet.** It used to answer as Plexo, so Plexo's own extension no longer hands
   downloads to FasterNet.
 - **`Run-FasterNet.bat` no longer switches your hotspot on.** Share it from the app when you want to.

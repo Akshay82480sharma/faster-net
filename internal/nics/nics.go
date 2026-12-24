@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -21,6 +22,21 @@ type Nic struct {
 
 // Skip is an adapter that was seen but not used, with the reason (shown by `faster-net list`).
 type Skip struct{ Name, Reason string }
+
+// IsPhoneTether reports whether an adapter is a phone connected by USB, from its name and what the system
+// calls it: a description on Windows, the driver on Linux (rndis_host, cdc_ncm, ipheth).
+func IsPhoneTether(name, desc string) bool {
+	d := strings.ToLower(desc + " " + name)
+	has := func(words ...string) bool {
+		return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(d, w) })
+	}
+	// Chip makers' names also stand on built-in cards, such as "Qualcomm Atheros QCA9377 Wireless".
+	if has("wireless", "wi-fi", "wifi", "wlan", "802.11", "bluetooth", "pci", "gigabit", "gbe") {
+		return false
+	}
+	return has("rndis", "remote ndis", "apple mobile", "iphone", "ipheth", "samsung mobile", "huawei", "qualcomm",
+		"motorola", "xiaomi", "oneplus", "pixel", "tether", "cdc ncm", "cdc_ncm")
+}
 
 // IsUSBTetherOrHardware reports whether an interface description or name indicates a real
 // physical NIC, a multi-port Ethernet adapter, or a USB tethering device (Android RNDIS, Apple Mobile, etc.).

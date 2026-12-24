@@ -84,3 +84,26 @@ func TestIsPhoneFindsAnIPhoneHotspot(t *testing.T) {
 		}
 	}
 }
+
+func TestIsPhoneTether(t *testing.T) {
+	for _, c := range []struct {
+		name, desc string
+		want       bool
+	}{
+		{"Ethernet 3", "SAMSUNG Mobile USB Remote NDIS Network Device #2", true},
+		{"Ethernet 5", "Remote NDIS based Internet Sharing Device", true},
+		{"Ethernet 7", "Apple Mobile Device Ethernet", true},
+		{"usb0", "rndis_host", true}, // Linux: the driver
+		{"enx0a1b2c3d4e5f", "cdc_ncm", true},
+		{"eth1", "ipheth", true},
+		{"Wi-Fi", "Qualcomm Atheros QCA9377 Wireless Network Adapter", false},
+		{"Ethernet", "Qualcomm Atheros AR8171/8175 PCI-E Gigabit Ethernet Controller", false},
+		{"Wi-Fi", "MediaTek Wi-Fi 6E MT7922 (RZ616) 160MHz PCIe Adapter", false},
+		{"wlan0", "iwlwifi", false},
+		{"eth0", "r8169", false},
+	} {
+		if got := IsPhoneTether(c.name, c.desc); got != c.want {
+			t.Errorf("IsPhoneTether(%q, %q) = %v", c.name, c.desc, got)
+		}
+	}
+}

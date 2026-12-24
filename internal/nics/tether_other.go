@@ -13,10 +13,6 @@ type TetherInfo struct {
 	Optimized  bool
 }
 
-func IsPhoneTether(name, desc string) bool {
-	return false
-}
-
 func DetectTethers() ([]TetherInfo, error) {
 	return nil, nil
 }
