@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "FasterNet Turbo - Multi-WAN Parallel Downloader",
+  "version": "3.0.0",
+  "description": "Dynamically splits any browser download into parallel chunks bonded across all your Wi-Fi, Ethernet, and phone connections.",
+  "permissions": [
+    "downloads",
+    "contextMenus",
+    "notifications",
+    "storage",
+    "cookies"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:42424/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

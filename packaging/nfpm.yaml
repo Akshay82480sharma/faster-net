@@ -1,0 +1,55 @@
+# Built by scripts/build-linux.sh: VERSION=0.2.1 ARCH=amd64 nfpm package -p deb -f packaging/nfpm.yaml
+name: faster-net
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Akshay Sharma <contact@buildwithsoul.tech>
+vendor: Akshay Sharma
+homepage: https://github.com/Akshay82480sharma
+license: MIT
+description: |
+  Use all your network adapters at once.
+  faster-net spreads every new connection over Wi-Fi, Ethernet and phone
+  tethers, so downloads, games and browsers get the combined speed. It needs
+  no server and no VPN. The tray icon needs StatusNotifierItem support.
+contents:
+  - src: ./faster-net
+    dst: /usr/bin/faster-net
+    file_info:
+      mode: 0755
+  - src: packaging/io.github.akshay82480sharma.faster-net.desktop
+    dst: /usr/share/applications/io.github.akshay82480sharma.faster-net.desktop
+  - src: packaging/io.github.akshay82480sharma.faster-net.metainfo.xml
+    dst: /usr/share/metainfo/io.github.akshay82480sharma.faster-net.metainfo.xml
+  - src: packaging/icons/hicolor
+    dst: /usr/share/icons/hicolor
+    type: tree
+  - src: LICENSE
+    dst: /usr/share/doc/faster-net/copyright
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/licenses/faster-net/LICENSE
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/licenses/faster-net/LICENSE
+    packager: apk
+  - src: LICENSE
+    dst: /usr/share/licenses/faster-net/LICENSE
+    packager: archlinux
+scripts:
+  postinstall: packaging/postinstall.sh
+overrides:
+  deb:
+    depends:
+      - libcap2-bin
+  rpm:
+    recommends:
+      - libcap
+  apk:
+    depends:
+      - libcap-utils
+  archlinux:
+    depends:
+      - libcap

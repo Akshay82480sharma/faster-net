@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=faster-net
+GenericName=Connection merger
+Comment=Use all your network adapters at once
+Exec=faster-net tray
+Icon=faster-net
+Terminal=false
+Categories=Network;Utility;
+Keywords=network;bandwidth;tethering;wifi;ethernet;load balancing;
+StartupNotify=false

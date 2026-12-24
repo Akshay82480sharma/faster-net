@@ -1,0 +1,14 @@
+*.exe
+wintun.dll
+dist/
+result
+*.syso
+.DS_Store
+
+reference_plexo/
+*.exe
+
+# VPN files hold private keys. Keep yours in %USERPROFILE%\.fasternet
+*.conf
+!vpn.sample.conf
+wgcf-account.toml

@@ -1,0 +1,13 @@
+{
+  "_comment": "faster-net Z-Plus VPN Configuration Template",
+  "enabled": true,
+  "type": "socks5",
+  "server": "vpn.example.com:1080",
+  "username": "my-username",
+  "password": "my-password",
+  "tls": false,
+  "insecure_skip_verify": false,
+  "killswitch": true,
+  "dns": "1.1.1.1:53",
+  "ipv6_protection": true
+}

@@ -1,0 +1,94 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please fill in every box, so we can help you faster.
+  - type: input
+    id: version
+    attributes:
+      label: FasterNet version
+      description: Run `faster-net version`, or look at the line above *Quit* in the tray menu.
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version
+      placeholder: Windows 11 24H2, macOS 15.3, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Install script
+        - faster-net-setup.exe
+        - Linux package file (.deb, .rpm, .apk, .pkg.tar.zst)
+        - Portable zip or by hand
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Your connections
+      description: How does each one reach the internet?
+      placeholder: Wi-Fi from my home router, and my phone on mobile data over USB.
+    validations:
+      required: true
+  - type: textarea
+    id: list
+    attributes:
+      label: Output of `faster-net list`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Copy the exact error text.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The last 30 lines of the log file. If you started FasterNet from a terminal, copy what the terminal shows instead.
+        - Windows: press Win+R, paste `%LOCALAPPDATA%\faster-net\faster-net.log` and press Enter
+        - macOS: `/var/run/faster-net/faster-net.log`
+        - Linux: `~/.cache/faster-net/faster-net.log`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `faster-net status` (while it is on)
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I use the latest version.
+          required: true
+        - label: I searched the open and closed issues.
+          required: true
