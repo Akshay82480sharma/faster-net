@@ -13,7 +13,7 @@ FORMATS=${FORMATS:-deb rpm apk archlinux}
 while read -r goarch goarm narch name skip; do
     CGO_ENABLED=0 GOOS=linux GOARCH=$goarch GOARM=${goarm/-/} \
         go build -trimpath -ldflags "-s -w -X main.version=$v" -o faster-net ./cmd/faster-net
-    tar -czf "$out/faster-net-$v-linux-$name.tar.gz" faster-net LICENSE THIRD-PARTY-NOTICES.md
+    tar -czf "$out/faster-net-$v-linux-$name.tar.gz" faster-net LICENSE NOTICE THIRD-PARTY-LICENSES.txt THIRD-PARTY-NOTICES.md
     for p in $FORMATS; do
         [ "$p" = "${skip:-}" ] && continue
         VERSION=$v ARCH=$narch "$nfpm" package -p "$p" -f packaging/nfpm.yaml -t "$out/"

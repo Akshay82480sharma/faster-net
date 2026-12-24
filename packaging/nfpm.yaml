@@ -8,7 +8,7 @@ priority: optional
 maintainer: Akshay Sharma <contact@buildwithsoul.tech>
 vendor: Akshay Sharma
 homepage: https://github.com/Akshay82480sharma
-license: MIT
+license: Apache-2.0 AND MIT
 description: |
   Use all your network adapters at once.
   faster-net spreads every new connection over Wi-Fi, Ethernet and phone
@@ -38,6 +38,10 @@ contents:
   - src: LICENSE
     dst: /usr/share/licenses/faster-net/LICENSE
     packager: archlinux
+  - src: NOTICE
+    dst: /usr/share/doc/faster-net/NOTICE
+  - src: THIRD-PARTY-LICENSES.txt
+    dst: /usr/share/doc/faster-net/THIRD-PARTY-LICENSES.txt
 scripts:
   postinstall: packaging/postinstall.sh
 overrides:

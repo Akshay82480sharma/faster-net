@@ -1,6 +1,6 @@
 # Third-party notices
 
-faster-net is MIT licensed (see `LICENSE`). It links the following libraries, all under permissive
+FasterNet is licensed under the Apache License 2.0 (see `LICENSE`). It links the following libraries, all under permissive
 licenses (license texts are in each project's repository and in the Go module cache):
 
 | Component | License | Use |
@@ -15,7 +15,8 @@ licenses (license texts are in each project's repository and in the Go module ca
 
 ## Earlier open-source work
 
-FasterNet contains code from earlier MIT-licensed work. Its copyright notice and licence are in `LICENSE`.
+FasterNet contains code from earlier MIT-licensed work. That code stays under the MIT licence, and its copyright
+notice is in `THIRD-PARTY-LICENSES.txt`.
 
 ## Prism Download Manager
 

@@ -42,4 +42,4 @@ How it works and where things live: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 CI runs the tests on Windows, Linux and macOS, a real end-to-end run on Linux, a smoke test on macOS and the
 Nix build. Please make sure they pass.
 
-By contributing you agree that your work is released under the [MIT license](LICENSE).
+By contributing you agree that your work is released under the [Apache License 2.0](LICENSE).

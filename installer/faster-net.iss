@@ -57,6 +57,8 @@ Source: "Clipboard-Turbo-Downloader.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\watch-clipboard.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "extensions\fasternet-turbo\*"; DestDir: "{app}\extensions\fasternet-turbo"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "NOTICE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "THIRD-PARTY-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion isreadme
 

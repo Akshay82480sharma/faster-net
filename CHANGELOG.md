@@ -42,6 +42,8 @@ The first FasterNet release.
   your own adapter names, gentler use of iPhone hotspots, speed limits per connection, and the speed beside the icon.
 
 ### Changed
+- **FasterNet is licensed under the Apache License 2.0.** Code from other projects keeps its own licence, see
+  `THIRD-PARTY-LICENSES.txt`.
 - **New command:** `faster-net`. Remove earlier test builds first, and don't run two copies at the same time.
 - **New connections are now shared out evenly by default.** Use `faster-net mode speed` for the old behaviour,
   where faster links get more.

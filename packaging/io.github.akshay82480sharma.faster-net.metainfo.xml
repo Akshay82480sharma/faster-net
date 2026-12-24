@@ -4,7 +4,7 @@
   <name>faster-net</name>
   <summary>Use all your internet connections at the same time</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>Apache-2.0 AND MIT</project_license>
   <developer id="io.github.akshay82480sharma">
     <name>Akshay Sharma</name>
   </developer>

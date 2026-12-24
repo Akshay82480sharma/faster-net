@@ -57,7 +57,7 @@ Invoke-Native 'inno setup' { & $iscc @isccArgs installer\faster-net.iss }
 }
 
 $portable = "dist\faster-net-$Version-portable.zip"
-Compress-Archive -Force -Path dist\faster-net.exe, dist\faster-net-tray.exe, dist\wintun.dll, dist\wintun-LICENSE.txt, LICENSE, THIRD-PARTY-NOTICES.md, README.md, Run-FasterNet.bat, Run-FasterNet-Cloudflare.bat, FasterNet-App.bat, Turbo-Download.bat, Clipboard-Turbo-Downloader.bat -DestinationPath $portable
+Compress-Archive -Force -Path dist\faster-net.exe, dist\faster-net-tray.exe, dist\wintun.dll, dist\wintun-LICENSE.txt, LICENSE, NOTICE, THIRD-PARTY-LICENSES.txt, THIRD-PARTY-NOTICES.md, README.md, Run-FasterNet.bat, Run-FasterNet-Cloudflare.bat, FasterNet-App.bat, Turbo-Download.bat, Clipboard-Turbo-Downloader.bat -DestinationPath $portable
 $made = @($portable)
 if (-not $NoInstaller) {
     $installer = "dist\FasterNet-Setup-v$Version.exe"

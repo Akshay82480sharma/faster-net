@@ -34,7 +34,10 @@
   meta = {
     description = "Use all your network adapters at once: balances connections across Wi-Fi, Ethernet and tethers";
     homepage = "https://github.com/Akshay82480sharma/faster-net";
-    license = lib.licenses.mit;
+    license = with lib.licenses; [
+      asl20
+      mit
+    ];
     mainProgram = "faster-net";
     platforms = lib.platforms.linux ++ lib.platforms.windows;
   };

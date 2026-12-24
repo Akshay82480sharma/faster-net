@@ -89,7 +89,7 @@ jobs:
           lipo -create -output faster-net faster-net-arm64 faster-net-amd64
           codesign --force --sign - faster-net   # ad-hoc: lipo invalidates the per-arch signatures
           mkdir dist
-          tar -czf dist/faster-net-$v-macos-universal.tar.gz faster-net LICENSE THIRD-PARTY-NOTICES.md
+          tar -czf dist/faster-net-$v-macos-universal.tar.gz faster-net LICENSE NOTICE THIRD-PARTY-LICENSES.txt THIRD-PARTY-NOTICES.md
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
