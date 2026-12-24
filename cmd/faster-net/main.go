@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -432,7 +433,7 @@ func formatNICs(snap []engine.SlotStats, aliases ...map[string]string) string {
 
 // Set at build time: -X main.version=... and, for the windowless tray build, -X main.defaultCmd=tray.
 var (
-	version    = "v3.0.0"
+	version    = "v3.0.1"
 	defaultCmd = ""
 )
 
@@ -535,12 +536,19 @@ var unseen bool
 
 func die(err error) {
 	fmt.Fprintln(os.Stderr, "error:", err)
-	if unseen || !platform.HasConsole() {
+	if unseen || !platform.HasConsole() && !readable(os.Stderr) {
 		platform.ShowError(err.Error())
 	} else if platform.IsDoubleClicked() {
 		pauseExit()
 	}
 	os.Exit(1)
+}
+
+// readable reports whether f leads somewhere. A script that collects the output has no console either,
+// and a message box there would wait for a click nobody can give.
+func readable(f *os.File) bool {
+	_, err := f.Stat()
+	return err == nil
 }
 
 func pauseExit() {
@@ -594,6 +602,15 @@ func cmdSocks(args []string) {
 	die(engine.ServeSocks5(ln, bal))
 }
 
+// runMode is what `faster-net run` reports as its mode: nothing unless it is merging. It may still wait
+// for Enter after turning off, and a status written then would tell `faster-net off` that it failed.
+func runMode(t *tun.Tun) string {
+	if t == nil || !t.IsOn() {
+		return ""
+	}
+	return "system-wide"
+}
+
 func cmdRun(args []string) {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	var c common
@@ -630,7 +647,8 @@ func cmdRun(args []string) {
 	defer nics.RestoreTethers()
 	state.TakeMarker(c.stateDir, "off") // drop a stale marker
 
-	sched, bal, err := c.boot(func() string { return "system-wide" })
+	var current atomic.Pointer[tun.Tun]
+	sched, bal, err := c.boot(func() string { return runMode(current.Load()) })
 	if err != nil {
 		die(err)
 	}
@@ -639,6 +657,7 @@ func cmdRun(args []string) {
 	if err := t.On(); err != nil {
 		die(err)
 	}
+	current.Store(t)
 	logx.Printf("FasterNet v3.0 is ON: all IPv4 traffic is balanced across the adapters above. Ctrl+C or `faster-net off` to stop.\n")
 
 	dlMgr := downloader.NewManager("", func() []nics.Nic {

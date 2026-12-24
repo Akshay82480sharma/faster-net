@@ -3,6 +3,14 @@
 What changed in each release. Each version's section becomes its GitHub release notes, so add the
 entry here before pushing a version tag.
 
+## [3.0.1] - 2026-12-24
+
+### Fixed
+- **Windows: `faster-net run` in a hidden window now closes when it is turned off.** It waited for Enter, which nobody
+  could press, so FasterNet could seem to be running already the next time.
+- **`faster-net off` no longer says it failed when it worked.** FasterNet could go on reporting that it was on.
+- **Errors go to the script that ran the command,** not to a message box nobody can see.
+
 ## [3.0.0] - 2026-12-24
 
 The first FasterNet release.

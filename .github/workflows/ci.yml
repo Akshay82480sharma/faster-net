@@ -96,6 +96,7 @@ jobs:
   # relaying and off; also with the NIC demoted to secondary and with weak host send/forwarding on.
   windows-smoke:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

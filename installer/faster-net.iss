@@ -1,7 +1,7 @@
 ; Inno Setup script. Built by scripts/build.ps1 (needs dist/ filled first):
 ;   ISCC /DVersion=0.1.0 installer\faster-net.iss
 #ifndef Version
-  #define Version "3.0.0"
+  #define Version "3.0.1"
 #endif
 
 [Setup]

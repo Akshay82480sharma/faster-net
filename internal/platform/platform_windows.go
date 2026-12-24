@@ -46,8 +46,13 @@ func RedirectStd(f *os.File) {
 }
 
 // IsDoubleClicked reports whether the process was started by a double-click in File Explorer
-// (i.e. it is the only process attached to this console).
+// (i.e. it is the only process attached to this console). Not when it was started with a hidden window:
+// there it would wait for Enter for ever, and a new faster-net would find it still running.
 func IsDoubleClicked() bool {
+	var si windows.StartupInfo
+	if windows.GetStartupInfo(&si) == nil && si.Flags&windows.STARTF_USESHOWWINDOW != 0 && si.ShowWindow == windows.SW_HIDE {
+		return false
+	}
 	kernel32 := windows.NewLazySystemDLL("kernel32.dll")
 	getConsoleProcessList := kernel32.NewProc("GetConsoleProcessList")
 	var pids [2]uint32

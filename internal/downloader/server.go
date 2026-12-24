@@ -205,7 +205,7 @@ func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":  "ok",
-		"version": "3.0.0",
+		"version": "3.0.1",
 		"service": "FasterNet Unified App",
 	})
 }

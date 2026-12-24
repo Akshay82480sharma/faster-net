@@ -2,7 +2,7 @@
 #   scripts\build.ps1 -Version 0.1.0
 # Needs Go and Inno Setup 6 (ISCC.exe on PATH, in a default install dir, or in $env:ISCC).
 param(
-    [string]$Version = '3.0.0',
+    [string]$Version = '3.0.1',
     [string]$RepoUrl = '',
     [switch]$NoInstaller   # only the exes and the portable zip; doesn't need Inno Setup
 )
