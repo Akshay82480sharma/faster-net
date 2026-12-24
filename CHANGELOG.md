@@ -3,7 +3,7 @@
 What changed in each release. Each version's section becomes its GitHub release notes, so add the
 entry here before pushing a version tag.
 
-## [3.0.0] - not released yet
+## [3.0.0] - 2026-12-24
 
 The first FasterNet release.
 
