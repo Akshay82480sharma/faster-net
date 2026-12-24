@@ -4,8 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 )
 
 type SpeedifyConfig struct {
@@ -66,4 +70,39 @@ func SaveSpeedifyConfig(dir string, cfg *SpeedifyConfig) error {
 		return err
 	}
 	return os.Rename(tmp, SpeedifyConfigPath(dir))
+}
+
+// AddBypass adds a site, an address (range) or a port to what goes around FasterNet.
+func (c *SpeedifyConfig) AddBypass(target string) error {
+	target = strings.ToLower(strings.TrimSpace(target))
+	if port, err := strconv.Atoi(target); err == nil {
+		if port < 1 || port > 65535 {
+			return fmt.Errorf("a port is a number from 1 to 65535")
+		}
+		if !slices.Contains(c.BypassPorts, port) {
+			c.BypassPorts = append(c.BypassPorts, port)
+		}
+		return nil
+	}
+	_, addrErr := netip.ParseAddr(target)
+	_, rangeErr := netip.ParsePrefix(target)
+	list := &c.BypassDomains
+	if addrErr == nil || rangeErr == nil {
+		list = &c.BypassIPs
+	} else if name := strings.TrimPrefix(target, "*."); !strings.Contains(name, ".") || strings.ContainsAny(name, " /:@?#*") {
+		return fmt.Errorf("%q is not a site, an address or a port", target)
+	}
+	if !slices.Contains(*list, target) {
+		*list = append(*list, target)
+	}
+	return nil
+}
+
+// RemoveBypass takes out what AddBypass added.
+func (c *SpeedifyConfig) RemoveBypass(target string) {
+	target = strings.TrimSpace(target)
+	same := func(s string) bool { return strings.EqualFold(s, target) }
+	c.BypassDomains = slices.DeleteFunc(c.BypassDomains, same)
+	c.BypassIPs = slices.DeleteFunc(c.BypassIPs, same)
+	c.BypassPorts = slices.DeleteFunc(c.BypassPorts, func(p int) bool { return strconv.Itoa(p) == target })
 }

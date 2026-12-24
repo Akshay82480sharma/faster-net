@@ -1,563 +1,183 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FasterNet v3.0 Pro - Multi-WAN Aggregator & Turbo Downloader</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FasterNet</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-layout">
-    <!-- Top Header -->
-    <header class="app-header">
-      <div class="brand">
-        <img src="logo.png" alt="FasterNet" class="brand-logo">
-        <div class="brand-text">
-          <div class="brand-title-row">
-            <h1>FasterNet <span class="version-tag">v3.0 PRO</span></h1>
-            <span class="live-indicator"><span class="pulse-dot"></span> LIVE</span>
-          </div>
-          <p class="brand-sub">Multi-WAN Aggregator & Turbo Downloader &bull; Akshay Sharma</p>
-        </div>
-      </div>
+<svg hidden>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 6c7 0 6 6 12 6M3 12h18M3 18c7 0 6-6 12-6M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-downloads" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-6"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  <symbol id="i-hotspot" viewBox="0 0 24 24"><circle cx="12" cy="13" r="2"/><path d="M8 17a5.5 5.5 0 1 1 8 0M5 20a10 10 0 1 1 14 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="11" rx="2"/><path d="M9 4v4M12 4v4M15 4v4M12 15v6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
 
-      <div class="header-gauges">
-        <div class="gauge-item">
-          <span class="gauge-label">TOTAL DOWNLOAD</span>
-          <span class="gauge-value down" id="totalDownSpeed">0.00 Mbit/s</span>
-          <span class="gauge-sub" id="totalDownDetail">0.0 KB/s</span>
-        </div>
-        <div class="gauge-item">
-          <span class="gauge-label">TOTAL UPLOAD</span>
-          <span class="gauge-value up" id="totalUpSpeed">0.00 Mbit/s</span>
-          <span class="gauge-sub" id="totalUpDetail">0.0 KB/s</span>
-        </div>
-      </div>
+<nav aria-label="Main">
+  <div class="brand"><img src="logo.png" alt="" width="40" height="40"><strong>FasterNet</strong></div>
+  <a href="#home"><svg class="icon"><use href="#i-home"/></svg><span>Home</span></a>
+  <a href="#downloads"><svg class="icon"><use href="#i-downloads"/></svg><span>Downloads</span><b id="navDownloads" hidden></b></a>
+  <a href="#test"><svg class="icon"><use href="#i-test"/></svg><span>Speed test</span></a>
+  <a href="#hotspot"><svg class="icon"><use href="#i-hotspot"/></svg><span>Hotspot</span><b id="navHotspot" hidden></b></a>
+  <a href="#settings"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></a>
+</nav>
 
-      <div class="header-controls">
-        <button class="btn btn-turbo-sm" id="headerBenchmarkBtn" title="Launch instant Multi-WAN Speed Test">⚡ Benchmark</button>
-        <div class="control-box">
-          <span class="control-label">HOTSPOT</span>
-          <label class="switch">
-            <input type="checkbox" id="headerHotspotToggle">
-            <span class="slider hotspot-slider"></span>
-          </label>
-        </div>
-        <div class="control-box">
-          <span class="control-label">PROXY</span>
-          <label class="switch">
-            <input type="checkbox" id="vpnToggle" disabled>
-            <span class="slider vpn-slider"></span>
-          </label>
-        </div>
-        <div class="control-box">
-          <span class="control-label">BONDING</span>
-          <label class="switch">
-            <input type="checkbox" id="engineToggle">
-            <span class="slider"></span>
-          </label>
-        </div>
+<main>
+  <p id="offline" class="notice bad" hidden>FasterNet has stopped. Start it again to use this window.</p>
+
+  <section id="home">
+    <header class="hero">
+      <div>
+        <h1 id="heroTitle">Looking for your connections</h1>
+        <p id="heroText"></p>
       </div>
+      <button id="mergeBtn" class="power" type="button" disabled>Start merging</button>
     </header>
 
-    <div class="app-body">
-      <!-- Sidebar Navigation -->
-      <nav class="sidebar">
-        <div class="nav-menu">
-          <button class="nav-btn active" data-tab="bonding">
-            <span class="nav-icon">⚡</span>
-            <span>Multi-WAN Bonding</span>
-          </button>
-          <button class="nav-btn" data-tab="hotspot">
-            <span class="nav-icon">📶</span>
-            <span>Combined Hotspot</span>
-            <span class="badge" id="hotspotBadge">OFF</span>
-          </button>
-          <button class="nav-btn" data-tab="benchmark">
-            <span class="nav-icon">📊</span>
-            <span>Speed Benchmark</span>
-          </button>
-          <button class="nav-btn" data-tab="downloader">
-            <span class="nav-icon">📥</span>
-            <span>Turbo Downloader</span>
-            <span class="badge" id="activeDlCount">0</span>
-          </button>
-          <button class="nav-btn" data-tab="vpn">
-            <span class="nav-icon">🛡️</span>
-            <span>Proxy & Games</span>
-          </button>
-          <button class="nav-btn" data-tab="browser">
-            <span class="nav-icon">🌐</span>
-            <span>Browser & Clipboard</span>
-          </button>
-        </div>
-
-        <div class="sidebar-footer">
-          <div class="footer-badge">
-            <span class="footer-title">FasterNet Engine</span>
-            <span class="footer-author">By Akshay Sharma</span>
-          </div>
-        </div>
-      </nav>
-
-      <!-- Main Content Area -->
-      <main class="content-area">
-        
-        <!-- Tab 1: Bonding & Adapters -->
-        <section id="tab-bonding" class="tab-pane active">
-          
-          <!-- Live Real-Time Waveform Graph -->
-          <div class="card graph-card">
-            <div class="graph-header">
-              <div class="graph-title-group">
-                <h3>Live traffic</h3>
-                <span class="graph-sub">From your system's own network counters &bull; last 60 seconds</span>
-              </div>
-              <div class="graph-stats-row">
-                <span class="stat-tag cyan" id="graphPeakText">Peak: 0.0 Mbit/s</span>
-                <span class="stat-tag purple" id="graphAvgText">Avg: 0.0 Mbit/s</span>
-                <span class="stat-tag green" id="graphCurrentText">Current: 0.00 Mbit/s</span>
-              </div>
-            </div>
-            <div class="canvas-wrapper">
-              <canvas id="trafficCanvas" height="130"></canvas>
-            </div>
-            <div class="graph-legend">
-              <span class="legend-item"><span class="legend-color cyan"></span> Download Throughput</span>
-              <span class="legend-item"><span class="legend-color purple"></span> Upload Throughput</span>
-              <span class="legend-item"><span class="legend-dot green"></span> Updated every second</span>
-            </div>
-          </div>
-
-          <!-- Dynamic Multi-WAN Status Banner -->
-          <div id="multiWanBanner" style="margin-top: 16px;"></div>
-
-          <!-- Balancing mode and priorities -->
-          <div class="card" style="margin-top: 16px; padding: 16px 20px; border-left: 4px solid var(--cyan);">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
-              <div>
-                <h3 style="font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                  <span>⚡ Balancing mode</span>
-                  <span class="status-pill cyan" id="activeModeBadge">AGGREGATE MODE</span>
-                </h3>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-                  How new connections are shared out.
-                </p>
-              </div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="modeButtonGroup">
-                <button class="btn btn-secondary mode-btn" data-mode="speed" title="Faster links get more connections">⚡ Speed</button>
-                <button class="btn btn-primary mode-btn" data-mode="aggregate" title="Shared out evenly">🔄 Aggregate</button>
-                <button class="btn btn-secondary mode-btn" data-mode="streaming" title="The least busy link gets the next connection">🎮 Streaming</button>
-                <button class="btn btn-secondary mode-btn" data-mode="redundant" title="The link with the fewest connections gets the next one. Nothing is sent twice yet.">🛡️ Redundant</button>
-              </div>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 13px;">
-              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <span style="font-weight: 600; color: #fff;">📶 Use secondary links above:</span>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="number" id="overflowInput" min="0" max="1000" step="5" placeholder="0 (disabled)" style="width: 100px; padding: 6px 10px; background: #090d16; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; outline: none;">
-                  <span style="color: var(--text-muted); font-size: 12px;">Mbit/s</span>
-                  <button class="btn btn-secondary" id="saveOverflowBtn" style="padding: 5px 10px; font-size: 12px;">Set</button>
-                </div>
-                <span style="font-size: 11px; color: var(--text-muted);">
-                  (Links set to Secondary stay unused until the others go faster than this)
-                </span>
-              </div>
-              <div>
-                <button class="btn btn-secondary" id="bypassManageBtn" style="font-size: 12px; padding: 5px 12px;">
-                  🎬 Streaming Bypass (<span id="bypassCountText">13 Services</span>)
-                </button>
-              </div>
-            </div>
-
-            <!-- Streaming Bypass Collapsible Section -->
-            <div id="bypassSection" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong style="font-size: 13px; color: #fff;">Streaming & Direct Route Bypass Rules</strong>
-                <span style="font-size: 11px; color: var(--text-muted);">Site names only work with <code>faster-net socks</code>, not when FasterNet handles the whole computer.</span>
-              </div>
-              <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                <input type="text" id="bypassInput" placeholder="Add domain or subnet (e.g. netflix.com, primevideo.com, 192.168.1.0/24)..." style="flex: 1; padding: 6px 12px; background: #090d16; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; outline: none;">
-                <button class="btn btn-primary" id="addBypassBtn" style="font-size: 12px; padding: 6px 14px;">+ Add Bypass</button>
-              </div>
-              <div id="bypassTagsList" class="tags-row" style="gap: 6px;"></div>
-            </div>
-          </div>
-
-          <!-- Pane Header -->
-          <div class="pane-header" style="margin-top: 20px;">
-            <div>
-              <h2>Your connections</h2>
-              <p class="pane-desc">Wi-Fi, Ethernet and USB phones that FasterNet can use.</p>
-            </div>
-            <div class="header-actions">
-              <button class="btn btn-secondary" id="deconflictBtn">Resolve Phone Conflicts</button>
-              <button class="btn btn-primary" id="refreshNicsBtn">🔄 Re-Scan Adapters</button>
-            </div>
-          </div>
-
-          <div class="adapters-grid" id="adaptersGrid">
-            <div class="card loading-card">Scanning active hardware interfaces...</div>
-          </div>
-
-          <!-- Combined Net Sharing (Mobile Hotspot) Card -->
-          <div class="card hotspot-banner-card" style="margin-top: 18px;">
-            <div class="hotspot-banner-header">
-              <div class="hotspot-banner-title">
-                <span class="hotspot-banner-icon">📶</span>
-                <div>
-                  <h3 style="font-size: 16px; font-weight: 700;">Share Combined Net via Mobile Hotspot</h3>
-                  <p style="color: var(--text-muted); font-size: 13px; margin-top: 2px;">
-                    Share your combined connection with other phones, tablets and laptops over Wi-Fi.
-                  </p>
-                </div>
-              </div>
-              <div class="hotspot-actions">
-                <span class="status-pill" id="bondingHotspotStatusPill">OFF</span>
-                <button class="btn btn-turbo-sm" id="bondingHotspotToggleBtn">⚡ Share Merged Net</button>
-              </div>
-            </div>
-            <div class="hotspot-quick-details" id="bondingHotspotDetails" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
-              <div class="hotspot-info-row">
-                <div class="hotspot-info-box">
-                  <span class="hotspot-info-label">HOTSPOT WI-FI (SSID)</span>
-                  <div class="hotspot-info-val-wrap">
-                    <span class="hotspot-info-value" id="bondingHotspotSSID"></span>
-                    <button class="btn-copy-sm" id="copyBondingSsidBtn" title="Copy SSID">📋</button>
-                  </div>
-                </div>
-                <div class="hotspot-info-box">
-                  <span class="hotspot-info-label">HOTSPOT PASSWORD</span>
-                  <div class="hotspot-info-val-wrap">
-                    <span class="hotspot-info-value" id="bondingHotspotPassword">********</span>
-                    <button class="btn-copy-sm" id="copyBondingPassBtn" title="Copy Password">📋</button>
-                  </div>
-                </div>
-                <div class="hotspot-info-box">
-                  <span class="hotspot-info-label">SHARING FROM</span>
-                  <span class="hotspot-info-value cyan" id="bondingHotspotSource">-</span>
-                </div>
-                <div class="hotspot-info-box">
-                  <span class="hotspot-info-label">CONNECTED CLIENTS</span>
-                  <span class="hotspot-info-value green" id="bondingHotspotClients">0 / 8 devices</span>
-                </div>
-              </div>
-              <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
-                💡 <em>Windows Settings doesn't list FasterNet as a connection to share, so turn sharing on here.</em>
-              </div>
-            </div>
-          </div>
-
-          <div class="card stat-card" style="margin-top: 18px;">
-            <h3>What to expect</h3>
-            <p style="color: var(--text-muted); font-size: 13px; margin: 6px 0 12px 0;">
-              Each new connection an app opens uses one of your links. Apps that open many connections, such as game stores, browsers and download managers, can use the speed of all links together. A single connection is never faster than the link it uses.
-            </p>
-          </div>
-        </section>
-
-        <!-- Tab 2: Speed Benchmark HUD -->
-        <section id="tab-benchmark" class="tab-pane">
-          <div class="pane-header">
-            <div>
-              <h2>Multi-WAN Aggregation Benchmark</h2>
-              <p class="pane-desc">Downloads a test file over all your connections at once and measures the speed.</p>
-            </div>
-          </div>
-
-          <div class="card benchmark-card">
-            <div class="speedo-container">
-              <div class="speedo-dial">
-                <svg class="speedo-svg" viewBox="0 0 200 120">
-                  <path class="speedo-bg-arc" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
-                  <path class="speedo-fill-arc" id="speedoFillArc" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="url(#speedoGradient)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
-                  <defs>
-                    <linearGradient id="speedoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#06b6d4"/>
-                      <stop offset="50%" stop-color="#8b5cf6"/>
-                      <stop offset="100%" stop-color="#10b981"/>
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <div class="speedo-readout">
-                  <span class="speedo-num" id="benchmarkSpeedNum">0.0</span>
-                  <span class="speedo-unit" id="benchmarkSpeedUnit">Mbit/s</span>
-                  <span class="speedo-sub" id="benchmarkSpeedSub">0.0 MB/s</span>
-                </div>
-              </div>
-
-              <div class="benchmark-controls">
-                <h3>Instant Multi-WAN Throughput Test</h3>
-                <p class="text-muted" style="font-size: 13px; line-height: 1.5; margin: 8px 0 16px 0;">
-                  Uses about 100 MB of data, including mobile data if a phone is connected.
-                </p>
-
-                <div class="benchmark-preset-buttons">
-                  <button class="btn btn-secondary active-preset" data-bench-url="https://bom1-ynm1.speedtest.network.ovh.net/files/100Mb.dat" data-bench-name="Mumbai (OVH)">⚡ Mumbai (OVH)</button>
-                  <button class="btn btn-secondary" data-bench-url="https://proof.ovh.net/files/100Mb.dat" data-bench-name="Global Cloud CDN">🚀 Global Cloud CDN</button>
-                </div>
-
-                <div style="margin-top: 16px; display: flex; gap: 12px; align-items: center;">
-                  <button class="btn btn-turbo" id="startBenchmarkBtn" style="padding: 12px 28px; font-size: 15px;">⚡ Run Multi-WAN Benchmark</button>
-                  <span id="benchmarkStatusText" style="font-size: 13px; color: var(--text-muted);">Ready to test</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Benchmark Results Breakdown -->
-            <div class="benchmark-breakdown" id="benchmarkBreakdown" style="display: none;">
-              <h4 style="margin-bottom: 12px; font-size: 14px;">Adapter Bandwidth Contribution</h4>
-              <div class="contrib-bars" id="benchmarkContribBars"></div>
-              <div class="benchmark-verdict" id="benchmarkVerdict"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Tab 3: Turbo Downloader -->
-        <section id="tab-downloader" class="tab-pane">
-          <div class="pane-header">
-            <div>
-              <h2>Turbo Parallel Downloader</h2>
-              <p class="pane-desc">Splits a file into parts and downloads them over all your connections at once.</p>
-            </div>
-          </div>
-
-          <!-- Quick Presets -->
-          <div class="card" style="margin-bottom: 14px; padding: 12px 16px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-              <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">⚡ 1-CLICK SPEED TESTS & BENCHMARKS:</span>
-              <div class="preset-links-row">
-                <button class="preset-pill" data-preset-url="https://bom1-ynm1.speedtest.network.ovh.net/files/100Mb.dat">🚀 100MB Mumbai (OVH)</button>
-                <button class="preset-pill" data-preset-url="https://proof.ovh.net/files/100Mb.dat">⚡ 100MB Global CDN</button>
-                <button class="preset-pill" data-preset-url="https://speed.hetzner.de/100MB.bin">🔥 100MB High-Speed Mirror</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Quick URL Bar -->
-          <div class="card download-input-bar">
-            <input type="text" id="quickUrlInput" placeholder="Paste direct download URL or link from Chrome, Edge, Brave, Firefox...">
-            <button class="btn btn-turbo" id="quickStartBtn">⚡ Turbo Download</button>
-          </div>
-
-          <!-- App Model Link Finder & Auto-Downloader -->
-          <div class="card" style="margin-bottom: 16px; padding: 14px 18px; background: linear-gradient(145deg, #131b2e, #0f172a); border: 1px solid rgba(6, 182, 212, 0.3);">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 20px;">🔍</span>
-                <div>
-                  <h4 style="font-size: 14px; font-weight: 700; color: #fff;">Find & Turbo-Download App Models (ComfyUI / Stable Diffusion / Civitai)</h4>
-                  <p style="font-size: 12px; color: var(--text-muted); margin-top: 1px;">
-                    Download stuck in ComfyUI or another app? Just paste the filename below — FasterNet finds the direct high-speed link and saves it straight into your ComfyUI models folder!
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 10px;">
-              <input type="text" id="modelSearchInput" placeholder="Type or paste model filename (e.g. wan2.2_i2v, umt5_xxl_fp8, flux, sdxl)..." style="flex: 1; padding: 10px 14px; background: #090d16; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 13px; outline: none;">
-              <button class="btn btn-secondary" id="modelSearchBtn" style="white-space: nowrap;">🔍 Find Direct Link</button>
-            </div>
-
-            <!-- Search Results Container -->
-            <div id="modelSearchResults" style="display: none; margin-top: 14px;"></div>
-          </div>
-
-          <div class="downloads-container">
-            <div class="downloads-header">
-              <span>ACTIVE DOWNLOADS</span>
-              <span class="text-muted" id="dlSummaryText">0 tasks</span>
-            </div>
-            <div class="task-cards-list" id="taskCardsList">
-              <div class="empty-placeholder">
-                <span style="font-size: 36px;">📥</span>
-                <p>No active downloads in queue.</p>
-                <small>Paste any link above, click a 1-click test above, or copy any download link in your browser!</small>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Tab 4: Gaming VPN & Valorant -->
-        <section id="tab-vpn" class="tab-pane">
-          <div class="pane-header">
-            <div>
-              <h2>Proxy</h2>
-              <p class="pane-desc">Optional: send your traffic through a SOCKS5 or HTTPS proxy, using all your connections.</p>
-            </div>
-            <div class="status-pill" id="vpnStatusBadge">NOT SET UP</div>
-          </div>
-
-          <div class="card stat-card">
-            <h3 id="vpnStateTitle">No proxy is set up</h3>
-            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; margin: 6px 0 0 0;" id="vpnStateText"></p>
-          </div>
-
-          <div class="card stat-card" style="margin-top: 18px;">
-            <h3>How to set one up</h3>
-            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; margin: 6px 0 12px 0;">
-              <strong>Cloudflare WARP:</strong> install the WARP app from Cloudflare, then start FasterNet with <code>Run-FasterNet-Cloudflare.bat</code>.<br>
-              <strong>Your own proxy:</strong> while FasterNet is running, enter <code>faster-net vpn on socks5://name:password@host:1080</code> in a terminal.
-            </p>
-            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; margin: 0;">
-              FasterNet isn't a VPN and doesn't encrypt anything itself: how private you are depends on the proxy. WireGuard isn't supported yet.
-            </p>
-          </div>
-
-          <div class="card stat-card" style="margin-top: 18px;">
-            <h3>Games</h3>
-            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; margin: 6px 0 12px 0;">
-              Traffic on the ports used by Valorant, CS2 and some other games stays on one connection: a USB phone if one is plugged in, or the one you choose with <code>-game-nic</code>. Your ping is still that connection's own ping.
-            </p>
-            <div class="tags-row">
-              <span class="status-pill cyan" id="gameTargetPill">Games use: -</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Tab 5: Browser & Clipboard -->
-        <section id="tab-browser" class="tab-pane">
-          <div class="pane-header">
-            <div>
-              <h2>Browser and clipboard</h2>
-              <p class="pane-desc">Send downloads from your browser to FasterNet.</p>
-            </div>
-          </div>
-
-          <div class="browser-cards-grid">
-            <div class="card integration-card">
-              <div class="integration-icon">📋</div>
-              <h3>Copied links</h3>
-              <p class="text-muted">Copy a download link in any browser and come back to this window: FasterNet offers to download it. To catch links while this window is closed, run <code>Clipboard-Turbo-Downloader.bat</code>.</p>
-              <div class="control-box" style="margin-top: 14px; background: #0f172a; padding: 10px; border-radius: 6px;">
-                <span>Auto-Catch Copied Download Links</span>
-                <label class="switch">
-                  <input type="checkbox" id="clipboardToggle" checked>
-                  <span class="slider"></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="card integration-card">
-              <div class="integration-icon">🧩</div>
-              <h3>Optional Browser Extension</h3>
-              <p class="text-muted">For Chrome, Edge and Brave. Adds "Download with FasterNet Turbo" to the right-click menu and can take over downloads automatically.</p>
-              <div style="margin-top: 16px;">
-                <button class="btn btn-secondary" id="openExtFolderBtn" style="width: 100%;">Open Extension Folder</button>
-                <small class="text-muted" style="display: block; margin-top: 8px;">Load unpacked in <code>chrome://extensions</code> or <code>edge://extensions</code>.</small>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Tab 6: Combined Hotspot & Network Sharing -->
-        <section id="tab-hotspot" class="tab-pane">
-          <div class="pane-header">
-            <div>
-              <h2>Combined Network Sharing (Mobile Hotspot)</h2>
-              <p class="pane-desc">Share your combined connection with other devices over Wi-Fi.</p>
-            </div>
-            <div class="status-pill" id="hotspotMainStatusBadge">OFF</div>
-          </div>
-
-          <div class="hotspot-full-grid">
-            <!-- Left: Hotspot Control & Credentials -->
-            <div class="card">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                <h3 style="font-size: 16px;">Hotspot Broadcast Settings</h3>
-                <button class="btn btn-turbo-sm" id="hotspotMainToggleBtn">⚡ Turn Hotspot ON</button>
-              </div>
-
-              <div class="hotspot-form-group">
-                <label for="hotspotSsidInput">Network Name (SSID)</label>
-                <input type="text" id="hotspotSsidInput" placeholder="Your hotspot name" value="">
-              </div>
-
-              <div class="hotspot-form-group">
-                <label for="hotspotPassInput">Network Password (min 8 characters)</label>
-                <input type="text" id="hotspotPassInput" placeholder="Enter hotspot password" value="">
-              </div>
-
-              <div style="display: flex; gap: 10px; margin-top: 14px;">
-                <button class="btn btn-secondary" id="hotspotSaveConfigBtn" style="flex: 1;">💾 Save & Apply Hotspot Credentials</button>
-              </div>
-
-              <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                  <span class="text-muted" style="font-size: 13px;">Sharing from:</span>
-                  <span class="status-pill cyan" id="hotspotSource">-</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                  <span class="text-muted" style="font-size: 13px;">Connected Devices:</span>
-                  <span class="status-pill green" id="hotspotConnectedCount">0 / 8 Active</span>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span class="text-muted" style="font-size: 13px;">Broadcast Band:</span>
-                  <span class="status-pill purple" id="hotspotBandText">Auto (2.4 / 5 GHz)</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Explanatory Card for Windows Settings Dropdown -->
-            <div class="card">
-              <h3 style="font-size: 16px; margin-bottom: 12px;">Why Wasn't This In Windows Settings?</h3>
-              <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; margin-bottom: 16px;">
-                In standard Windows Settings (<em>"Share my internet connection from"</em>), Windows only lists physical connections such as <code>Ethernet</code> and <code>Wi-Fi</code>. It leaves out virtual ones, and FasterNet is one of those.
-              </p>
-
-              <div class="hotspot-guide-step">
-                <div class="hotspot-step-num">1</div>
-                <div>
-                  <strong style="color: #fff; font-size: 13px;">FasterNet asks Windows directly</strong>
-                  <p style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">
-                    It uses the same Windows feature as the Settings page (<code>NetworkOperatorTetheringManager</code>) and picks FasterNet as the connection to share.
-                  </p>
-                </div>
-              </div>
-
-              <div class="hotspot-guide-step">
-                <div class="hotspot-step-num">2</div>
-                <div>
-                  <strong style="color: #fff; font-size: 13px;">Your devices use all links together</strong>
-                  <p style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">
-                    Their connections are shared out like your own. The hotspot's Wi-Fi speed is the upper limit.
-                  </p>
-                </div>
-              </div>
-
-              <div class="hotspot-guide-step">
-                <div class="hotspot-step-num">3</div>
-                <div>
-                  <strong style="color: #fff; font-size: 13px;">Turning it on</strong>
-                  <p style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">
-                    Start FasterNet, then use the button above or the switch at the top. Your PC needs Wi-Fi that supports Mobile Hotspot.
-                  </p>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </section>
-
-      </main>
-    </div>
-
-    <!-- Floating Clipboard Toast Notification -->
-    <div id="clipboardToast" class="clipboard-toast" style="display: none;">
-      <div class="toast-content">
-        <span class="toast-icon">📋</span>
-        <div class="toast-body">
-          <div class="toast-title">Download Link Detected</div>
-          <div class="toast-url" id="toastUrlPreview">https://...</div>
-        </div>
-        <button class="btn btn-turbo-sm" id="toastStartBtn">⚡ Turbo Download</button>
-        <button class="toast-close-btn" id="toastCloseBtn">&times;</button>
+    <div class="flow" id="flow">
+      <ul id="links" aria-label="Your connections"></ul>
+      <svg id="strands" aria-hidden="true"></svg>
+      <div class="total">
+        <span>Download</span>
+        <strong><span id="totalDown">0</span> <small>Mbit/s</small></strong>
+        <span>Upload <b id="totalUp">0</b> Mbit/s</span>
       </div>
     </div>
 
-  </div>
+    <div class="panel" id="addPhone" hidden>
+      <h2>Add a second connection</h2>
+      <ol class="steps">
+        <li>Connect your phone with a USB cable.</li>
+        <li>Turn on USB tethering in the phone's hotspot settings.</li>
+        <li>It shows up here within a few seconds.</li>
+      </ol>
+    </div>
 
-  <script src="app.js"></script>
+    <figure>
+      <figcaption><h2>Last 60 seconds</h2><p id="chartText"></p></figcaption>
+      <svg id="chart" role="img" aria-label="Download and upload speed over the last 60 seconds"></svg>
+    </figure>
+    <p class="hint">Apps that open many connections, like game stores, browsers and download managers, can use all your links together. A single connection is never faster than the link it uses.</p>
+  </section>
+
+  <section id="downloads" hidden>
+    <header><h1>Downloads</h1><p>One file, fetched in parts over all your connections.</p></header>
+    <form id="dlForm" class="bar">
+      <label class="sr" for="dlUrl">Link to download</label>
+      <input id="dlUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a download link" required>
+      <button class="primary" type="submit">Download</button>
+    </form>
+    <div id="tasks"></div>
+    <div id="noTasks" class="empty"><strong>No downloads yet</strong><p>Paste a link above. You can pause a download and go on later, even after closing FasterNet.</p></div>
+    <details>
+      <summary>Find an AI model file</summary>
+      <p>Searches the model lists of ComfyUI Manager on this computer and saves into ComfyUI's model folder.</p>
+      <form id="modelForm" class="bar">
+        <label class="sr" for="modelQuery">Model file name</label>
+        <input id="modelQuery" autocomplete="off" spellcheck="false" placeholder="File name, for example umt5_xxl_fp8" required>
+        <button type="submit">Search</button>
+      </form>
+      <ul id="models" class="rows"></ul>
+    </details>
+  </section>
+
+  <section id="test" hidden>
+    <header><h1>Speed test</h1><p>Downloads a test file over all your connections. Uses about 100 MB, including mobile data if a phone is connected.</p></header>
+    <div class="gauge">
+      <strong><span id="testSpeed">0</span> <small>Mbit/s</small></strong>
+      <div class="track" id="testBar"></div>
+      <p id="testText" aria-live="polite">Pause other downloads first for a fair result.</p>
+      <ul id="testShare" class="legend"></ul>
+    </div>
+    <div class="bar">
+      <label class="sr" for="testServer">Test server</label>
+      <select id="testServer">
+        <option value="https://bom1-ynm1.speedtest.network.ovh.net/files/100Mb.dat">Mumbai (OVH)</option>
+        <option value="https://proof.ovh.net/files/100Mb.dat">Europe (OVH)</option>
+      </select>
+      <button id="testBtn" class="primary" type="button">Start test</button>
+    </div>
+  </section>
+
+  <section id="hotspot" hidden>
+    <header class="hero">
+      <div><h1 id="hsTitle">Hotspot</h1><p id="hsText">Checking whether this computer can share its connection.</p></div>
+      <button id="hsBtn" class="power" type="button" disabled>Start sharing</button>
+    </header>
+    <form id="hsForm" class="panel form">
+      <h2>Network your devices will see</h2>
+      <label for="hsName">Name</label>
+      <input id="hsName" maxlength="32" autocomplete="off" required>
+      <label for="hsPass">Password</label>
+      <div class="bar"><input id="hsPass" type="password" minlength="8" maxlength="63" autocomplete="off" required aria-describedby="hsHint"><button id="hsShow" type="button" aria-pressed="false">Show</button></div>
+      <p id="hsHint" class="hint">At least 8 characters.</p>
+      <button type="submit">Save</button>
+    </form>
+    <p class="hint">Windows Settings doesn't list FasterNet as a connection to share, so turn sharing on here. Your devices can't go faster than this computer's Wi-Fi.</p>
+  </section>
+
+  <section id="settings" hidden>
+    <header><h1>Settings</h1><p>Changes apply at once.</p></header>
+
+    <fieldset class="panel" id="modes">
+      <legend>Share new connections</legend>
+      <label><input type="radio" name="mode" value="aggregate"><span><b>Evenly</b>Every link takes its turn</span></label>
+      <label><input type="radio" name="mode" value="speed"><span><b>By speed</b>Faster links get more</span></label>
+      <label><input type="radio" name="mode" value="streaming"><span><b>Least busy</b>The link with the least going on</span></label>
+      <label><input type="radio" name="mode" value="redundant"><span><b>Fewest open</b>The link with the fewest connections</span></label>
+    </fieldset>
+
+    <form class="panel form" id="overflowForm">
+      <h2>Secondary connections</h2>
+      <p>Set a connection to <em>Secondary</em> on Home to keep it in reserve. It joins in once the others are full, or go faster than this:</p>
+      <div class="bar"><label class="sr" for="overflow">Speed in Mbit/s</label><input id="overflow" type="number" min="0" max="100000" step="any" placeholder="Only when full"><span>Mbit/s</span><button type="submit">Save</button></div>
+    </form>
+
+    <div class="panel form">
+      <h2>Go around FasterNet</h2>
+      <p>These addresses and ports use your normal connection. Home networks and big streaming sites are always on the list. Site names only work with <code>faster-net socks</code>.</p>
+      <form id="bypassForm" class="bar"><label class="sr" for="bypassInput">Site, address or port</label><input id="bypassInput" autocomplete="off" spellcheck="false" placeholder="example.com, 203.0.113.0/24 or 8443" required><button type="submit">Add</button></form>
+      <ul id="bypassList" class="chips"></ul>
+    </div>
+
+    <div class="panel form">
+      <div class="split"><h2 id="proxyTitle">Proxy</h2><label class="switch"><input id="proxySwitch" type="checkbox" role="switch" disabled><span></span><i class="sr">Use the proxy</i></label></div>
+      <p id="proxyText"></p>
+      <details><summary>How to set one up</summary>
+        <p><b>Cloudflare WARP:</b> install the WARP app, then start FasterNet with <code>Run-FasterNet-Cloudflare.bat</code>.</p>
+        <p><b>Your own SOCKS5 or HTTPS proxy:</b> while FasterNet is running, enter <code>faster-net vpn on socks5://name:password@host:1080</code> in a terminal.</p>
+        <p>FasterNet encrypts nothing itself, so your privacy depends on the proxy. WireGuard isn't supported yet.</p>
+      </details>
+    </div>
+
+    <div class="panel form">
+      <h2>Games</h2>
+      <p>Valorant, CS2 and some other games stay on one connection. <span id="gameText"></span></p>
+    </div>
+
+    <div class="panel form">
+      <h2>Browser</h2>
+      <div class="split"><p>Offer to download links you copy, when you come back to this window.</p><label class="switch"><input id="clipSwitch" type="checkbox" role="switch"><span></span><i class="sr">Offer copied links</i></label></div>
+      <div class="split"><p>The extension for Chrome, Edge and Brave sends downloads here. Open <code>chrome://extensions</code>, turn on developer mode and choose <em>Load unpacked</em>.</p><button id="extBtn" type="button">Open its folder</button></div>
+    </div>
+
+    <div class="panel form">
+      <h2>Phones</h2>
+      <div class="split"><p>Two phones can end up with the same address, and then only one works. This gives each its own.</p><button id="fixBtn" type="button">Fix phone conflicts</button></div>
+    </div>
+
+    <p class="hint">FasterNet <span id="version"></span> by Akshay Sharma, based on net-merge. MIT licence.</p>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
 </body>
 </html>

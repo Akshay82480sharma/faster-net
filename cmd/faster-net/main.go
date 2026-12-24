@@ -1163,8 +1163,11 @@ func cmdApp(args []string) {
 
 	// Try starting tray in background if not already running
 	if !platform.InstanceRunning() {
-		_ = platform.RelaunchTray([]string{"tray"}, true)
-		for i := 0; i < 15; i++ {
+		wait := 150 // up to 15 seconds: starting can take a while with phones connected
+		if err := platform.RelaunchTray([]string{"tray"}, true); err != nil {
+			wait = 0 // the user said no to administrator rights
+		}
+		for i := 0; i < wait; i++ {
 			time.Sleep(100 * time.Millisecond)
 			if c, err := net.DialTimeout("tcp", "127.0.0.1:42424", 100*time.Millisecond); err == nil {
 				c.Close()

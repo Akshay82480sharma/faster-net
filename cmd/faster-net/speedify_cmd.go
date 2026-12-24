@@ -175,41 +175,13 @@ func cmdBypass(args []string) {
 
 	switch action {
 	case "add":
-		if port, err := strconv.Atoi(target); err == nil && port > 0 && port <= 65535 {
-			cfg.BypassPorts = append(cfg.BypassPorts, port)
-			fmt.Printf("✓ Added bypass port: %d\n", port)
-		} else if strings.Contains(target, "/") || strings.Contains(target, ":") {
-			cfg.BypassIPs = append(cfg.BypassIPs, target)
-			fmt.Printf("✓ Added bypass IP/subnet: %s\n", target)
-		} else {
-			cfg.BypassDomains = append(cfg.BypassDomains, strings.ToLower(target))
-			fmt.Printf("✓ Added bypass domain: %s\n", target)
+		if err := cfg.AddBypass(target); err != nil {
+			die(err)
 		}
+		fmt.Printf("✓ Added: %s\n", target)
 	case "remove", "rem", "del":
-		if port, err := strconv.Atoi(target); err == nil {
-			var kept []int
-			for _, p := range cfg.BypassPorts {
-				if p != port {
-					kept = append(kept, p)
-				}
-			}
-			cfg.BypassPorts = kept
-			fmt.Printf("✓ Removed bypass port: %d\n", port)
-		} else {
-			var keptD, keptIP []string
-			for _, d := range cfg.BypassDomains {
-				if !strings.EqualFold(d, target) {
-					keptD = append(keptD, d)
-				}
-			}
-			for _, ip := range cfg.BypassIPs {
-				if !strings.EqualFold(ip, target) {
-					keptIP = append(keptIP, ip)
-				}
-			}
-			cfg.BypassDomains, cfg.BypassIPs = keptD, keptIP
-			fmt.Printf("✓ Removed bypass rule: %s\n", target)
-		}
+		cfg.RemoveBypass(target)
+		fmt.Printf("✓ Removed: %s\n", target)
 	default:
 		die(fmt.Errorf("unknown action %q: choose add, remove, or list", action))
 	}

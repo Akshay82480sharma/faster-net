@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"faster-net/internal/hotspot"
 	"faster-net/internal/logx"
 	"faster-net/internal/nics"
+	"faster-net/internal/platform"
 	"faster-net/internal/state"
 	"faster-net/internal/ui"
 )
@@ -239,6 +239,14 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	spCfg, _ := state.LoadSpeedifyConfig(state.DefaultDir())
+	prefs, _ := state.LoadTrayPreferences(state.DefaultDir())
+	// Only the engine knows whether a connection reaches the internet, and only while merging.
+	checked := map[string]engine.SlotStats{}
+	if st, on := state.Read(state.DefaultDir()); on && engineActive {
+		for _, n := range st.NICs {
+			checked[n.Name] = n
+		}
+	}
 
 	s.sampler.mu.RLock()
 	var totalDown, totalUp float64
@@ -273,7 +281,9 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			"desc":      n.Desc,
 			"ip":        ipStr,
 			"is_tether": nics.IsPhoneTether(n.Name, n.Desc),
-			"state":     "up",
+			"label":     prefs.Aliases[n.Name],
+			"phone":     n.Phone,
+			"state":     internetState(checked, n.Name), // "" if nobody checked
 			"down_mbps": downMbps,
 			"up_mbps":   upMbps,
 			"weight":    n.Weight,
@@ -294,6 +304,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":          "online",
 		"engine_active":   engineActive,
+		"can_merge":       s.engineToggler != nil || platform.InstanceRunning(),
 		"total_down_mbps": totalDown,
 		"total_up_mbps":   totalUp,
 		"vpn_active":      vpnActive,
@@ -303,6 +314,20 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"overflow_mbps":   overflowMbps,
 		"adapters":        adaptersList,
 	})
+}
+
+// internetState sums up a connection's two address families: one that works is enough.
+func internetState(checked map[string]engine.SlotStats, name string) string {
+	n, ok := checked[name]
+	switch {
+	case !ok:
+		return ""
+	case n.State == "up" || n.State6 == "up":
+		return "up"
+	case n.State == "checking" || n.State6 == "checking":
+		return "checking"
+	}
+	return "no internet"
 }
 
 type downloadRequest struct {
@@ -429,7 +454,10 @@ func (s *Server) handleEngineToggle(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
 		if s.engineToggler != nil {
-			s.engineToggler(req.Enable)
+			if err := s.engineToggler(req.Enable); err != nil {
+				http.Error(w, err.Error(), http.StatusConflict)
+				return
+			}
 		} else {
 			action := "off"
 			if req.Enable {
@@ -764,7 +792,10 @@ func (s *Server) handleSpeedifyPriority(w http.ResponseWriter, r *http.Request) 
 		cfg = &state.SpeedifyConfig{Priorities: make(map[string]string)}
 	}
 	cfg.Priorities[req.Adapter] = prio.String()
-	_ = state.SaveSpeedifyConfig(state.DefaultDir(), cfg)
+	if err := state.SaveSpeedifyConfig(state.DefaultDir(), cfg); err != nil {
+		http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
@@ -789,8 +820,15 @@ func (s *Server) handleSpeedifyOverflow(w http.ResponseWriter, r *http.Request) 
 	if cfg == nil {
 		cfg = &state.SpeedifyConfig{Priorities: make(map[string]string)}
 	}
+	if req.OverflowMbps < 0 {
+		http.Error(w, "the speed can't be negative", http.StatusBadRequest)
+		return
+	}
 	cfg.OverflowMbps = req.OverflowMbps
-	_ = state.SaveSpeedifyConfig(state.DefaultDir(), cfg)
+	if err := state.SaveSpeedifyConfig(state.DefaultDir(), cfg); err != nil {
+		http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":       true,
@@ -820,7 +858,10 @@ func (s *Server) handleSpeedifyMode(w http.ResponseWriter, r *http.Request) {
 		cfg = &state.SpeedifyConfig{Priorities: make(map[string]string)}
 	}
 	cfg.Mode = m.String()
-	_ = state.SaveSpeedifyConfig(state.DefaultDir(), cfg)
+	if err := state.SaveSpeedifyConfig(state.DefaultDir(), cfg); err != nil {
+		http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -845,40 +886,21 @@ func (s *Server) handleSpeedifyBypass(w http.ResponseWriter, r *http.Request) {
 	if cfg == nil {
 		cfg = &state.SpeedifyConfig{Priorities: make(map[string]string)}
 	}
-	action := strings.ToLower(req.Action)
-	target := strings.TrimSpace(req.Target)
-	if action == "add" {
-		if port, err := strconv.Atoi(target); err == nil && port > 0 && port <= 65535 {
-			cfg.BypassPorts = append(cfg.BypassPorts, port)
-		} else if strings.Contains(target, "/") || strings.Contains(target, ":") {
-			cfg.BypassIPs = append(cfg.BypassIPs, target)
-		} else {
-			cfg.BypassDomains = append(cfg.BypassDomains, strings.ToLower(target))
+	switch strings.ToLower(req.Action) {
+	case "add":
+		if err := cfg.AddBypass(req.Target); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
 		}
-	} else if action == "remove" {
-		if port, err := strconv.Atoi(target); err == nil {
-			var kept []int
-			for _, p := range cfg.BypassPorts {
-				if p != port {
-					kept = append(kept, p)
-				}
-			}
-			cfg.BypassPorts = kept
-		} else {
-			var keptD, keptIP []string
-			for _, d := range cfg.BypassDomains {
-				if !strings.EqualFold(d, target) {
-					keptD = append(keptD, d)
-				}
-			}
-			for _, ip := range cfg.BypassIPs {
-				if !strings.EqualFold(ip, target) {
-					keptIP = append(keptIP, ip)
-				}
-			}
-			cfg.BypassDomains, cfg.BypassIPs = keptD, keptIP
-		}
+	case "remove":
+		cfg.RemoveBypass(req.Target)
+	default:
+		http.Error(w, "action must be add or remove", http.StatusBadRequest)
+		return
 	}
-	_ = state.SaveSpeedifyConfig(state.DefaultDir(), cfg)
+	if err := state.SaveSpeedifyConfig(state.DefaultDir(), cfg); err != nil {
+		http.Error(w, "not saved: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
 }

@@ -3,7 +3,8 @@
 # Needs Go and Inno Setup 6 (ISCC.exe on PATH, in a default install dir, or in $env:ISCC).
 param(
     [string]$Version = '3.0.0',
-    [string]$RepoUrl = ''
+    [string]$RepoUrl = '',
+    [switch]$NoInstaller   # only the exes and the portable zip; doesn't need Inno Setup
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -40,6 +41,7 @@ Remove-Item cmd\faster-net\rsrc_windows_amd64.syso -ErrorAction SilentlyContinue
 
 & "$PSScriptRoot\fetch-wintun.ps1" -OutDir dist
 
+if (-not $NoInstaller) {
 $iscc = $env:ISCC
 if (-not $iscc) { $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source }
 if (-not $iscc) {
@@ -50,9 +52,14 @@ if (-not $iscc) { throw 'ISCC.exe not found. Install Inno Setup 6 or set $env:IS
 $isccArgs = @("/DVersion=$Version")
 if ($RepoUrl) { $isccArgs += "/DRepoUrl=$RepoUrl" }
 Invoke-Native 'inno setup' { & $iscc @isccArgs installer\faster-net.iss }
+}
 
 $portable = "dist\faster-net-$Version-portable.zip"
 Compress-Archive -Force -Path dist\faster-net.exe, dist\faster-net-tray.exe, dist\wintun.dll, dist\wintun-LICENSE.txt, LICENSE, THIRD-PARTY-NOTICES.md, README.md, Run-FasterNet.bat, Run-FasterNet-Cloudflare.bat, FasterNet-App.bat, Turbo-Download.bat, Clipboard-Turbo-Downloader.bat -DestinationPath $portable
-$installer = "dist\FasterNet-Setup-v$Version.exe"
-Copy-Item $installer ".\FasterNet-Installer.exe" -Force
-Get-ChildItem $installer, ".\FasterNet-Installer.exe", $portable | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+$made = @($portable)
+if (-not $NoInstaller) {
+    $installer = "dist\FasterNet-Setup-v$Version.exe"
+    Copy-Item $installer ".\FasterNet-Installer.exe" -Force
+    $made += $installer, ".\FasterNet-Installer.exe"
+}
+Get-ChildItem $made | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }

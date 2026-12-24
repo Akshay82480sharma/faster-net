@@ -18,16 +18,6 @@ if %errorLevel% neq 0 (
 )
 
 echo [OK] Administrator privileges confirmed.
-echo [i] Syncing updated engine binaries to system...
-if exist "C:\Program Files\FasterNet" (
-    taskkill /F /IM faster-net-tray.exe /IM faster-net.exe >nul 2>&1
-    copy /Y "%~dp0dist\faster-net.exe" "C:\Program Files\FasterNet\faster-net.exe" >nul 2>&1
-    copy /Y "%~dp0dist\faster-net-tray.exe" "C:\Program Files\FasterNet\faster-net-tray.exe" >nul 2>&1
-    copy /Y "%~dp0faster-net.exe" "C:\Program Files\FasterNet\faster-net.exe" >nul 2>&1
-    copy /Y "%~dp0faster-net-tray.exe" "C:\Program Files\FasterNet\faster-net-tray.exe" >nul 2>&1
-)
-echo [i] Anchoring Mobile Hotspot to FasterNet...
-start /b "" "%~dp0dist\faster-net.exe" hotspot bond >nul 2>&1
 echo [i] Detecting phone USB tethers, Wi-Fi, and Ethernet adapters...
 echo.
 

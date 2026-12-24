@@ -15,7 +15,6 @@ import (
 var (
 	hotspotMu    sync.Mutex
 	cachedStatus *Status
-	lastChecked  time.Time
 )
 
 const psBody = `
@@ -153,15 +152,49 @@ func runPowerShellAction(action string, ssid string, password string) (*Status, 
 	return &status, nil
 }
 
-// GetStatus returns the current Mobile Hotspot operational status.
+// statusAge is how old an answer may be. Asking starts PowerShell and takes about a second.
+const statusAge = 15 * time.Second
+
+// latest is the last answer, for callers that must not wait, like the tray's menu loop.
+var latest struct {
+	sync.Mutex
+	st   *Status
+	at   time.Time
+	busy bool
+}
+
+// GetStatus returns the Mobile Hotspot's status. Without forceRefresh it answers at once with what was
+// last known, and asks Windows again in the background when that is old.
 func GetStatus(forceRefresh bool) (*Status, error) {
+	if forceRefresh {
+		return askStatus()
+	}
+	latest.Lock()
+	defer latest.Unlock()
+	if time.Since(latest.at) > statusAge && !latest.busy {
+		latest.busy = true
+		go func() {
+			askStatus()
+			latest.Lock()
+			latest.at, latest.busy = time.Now(), false
+			latest.Unlock()
+		}()
+	}
+	if latest.st == nil {
+		return &Status{Error: "checking"}, nil
+	}
+	return latest.st, nil
+}
+
+func remember(st *Status) {
+	latest.Lock()
+	latest.st, latest.at = st, time.Now()
+	latest.Unlock()
+}
+
+func askStatus() (*Status, error) {
 	hotspotMu.Lock()
 	defer hotspotMu.Unlock()
-
-	if !forceRefresh && cachedStatus != nil && time.Since(lastChecked) < 3*time.Second {
-		return cachedStatus, nil
-	}
-
 	st, err := runPowerShellAction("Status", "", "")
 	if err != nil {
 		if cachedStatus != nil {
@@ -171,7 +204,7 @@ func GetStatus(forceRefresh bool) (*Status, error) {
 	}
 
 	cachedStatus = st
-	lastChecked = time.Now()
+	remember(st)
 	return st, nil
 }
 
@@ -185,7 +218,7 @@ func Bond() (*Status, error) {
 		return nil, err
 	}
 	cachedStatus = st
-	lastChecked = time.Now()
+	remember(st)
 	return st, nil
 }
 
@@ -199,7 +232,7 @@ func Start() (*Status, error) {
 		return nil, err
 	}
 	cachedStatus = st
-	lastChecked = time.Now()
+	remember(st)
 	return st, nil
 }
 
@@ -213,7 +246,7 @@ func Stop() (*Status, error) {
 		return nil, err
 	}
 	cachedStatus = st
-	lastChecked = time.Now()
+	remember(st)
 	return st, nil
 }
 
@@ -227,6 +260,6 @@ func Configure(ssid, password string) (*Status, error) {
 		return nil, err
 	}
 	cachedStatus = st
-	lastChecked = time.Now()
+	remember(st)
 	return st, nil
 }

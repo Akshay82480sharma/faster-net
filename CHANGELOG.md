@@ -9,8 +9,9 @@ The first FasterNet release. FasterNet is based on [net-merge](https://github.co
 and adds everything below. The older versions in this file are net-merge's.
 
 ### Added
-- **A dashboard** (`faster-net app`) with the live speed of each connection, your downloads and the settings
-  in one window.
+- **A new app window** (`faster-net app`) that shows how your connections join into one, with their live speeds, your
+  downloads, a speed test, the hotspot and the settings. It follows Windows' light or dark mode.
+- **A new logo and icons.**
 - **A parallel downloader** (`faster-net download <url>`). It splits a file into parts and fetches them over all
   your connections at once. If one connection stalls, another takes over its part. The site has to allow
   downloading in parts; if it doesn't, the file comes over one connection as usual. A download never replaces a
@@ -58,6 +59,10 @@ and adds everything below. The older versions in this file are net-merge's.
 - **Priorities, overflow, mode and bypass changes apply at once**, without restarting FasterNet.
 - **Looking at the hotspot's state no longer changes a Windows setting.** That now only happens when you share.
 - **The dashboard opens by itself on Linux.**
+- **The dashboard shows which connections really have internet.** It used to call all of them "up".
+- **Single addresses can go around FasterNet.** `faster-net bypass add 203.0.113.7` used to save them as a site name.
+- **The tray menu no longer freezes for a moment** each time Windows is asked about the hotspot.
+- **`Run-FasterNet.bat` no longer switches your hotspot on.** Share it from the app when you want to.
 - **Games really stay on one connection.** In earlier test builds this only worked for login and chat, not for the
   matches themselves.
 - **The dashboard and the tray show whether the proxy really works.** Earlier test builds always said
