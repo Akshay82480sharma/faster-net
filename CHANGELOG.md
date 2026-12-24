@@ -73,6 +73,8 @@ The first FasterNet release.
   message if it can't start. It used to wait unseen instead.
 - **The AI model search finds ComfyUI on any computer**, if it is the desktop app or in the usual folders. It only looked
   in one folder that existed on the developer's PC.
+- **IPv6 is handled after a pause too** (Windows). Starting again after a pause left it out, so IPv6 traffic went around
+  FasterNet.
 - **The browser extension no longer loses downloads.** The browser keeps its download until FasterNet has received the
   first part, and carries on if FasterNet is closed or the site refuses it.
 - **USB phones are recognised on Linux and macOS too**, so games stay on them there as well. On Windows, built-in Qualcomm

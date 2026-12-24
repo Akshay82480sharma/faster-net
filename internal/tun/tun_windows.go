@@ -93,20 +93,27 @@ func configure(name string, mtu int, ip4 netip.Prefix) (int, error) {
 			return ifc.Index, err
 		}
 	}
-	// IPv6 is best-effort: if it can't be set up, IPv4 still works and IPv6 stays on its normal path.
-	if e := run("netsh", "interface", "ipv6", "add", "address", "interface="+idx, "address="+tunIP6+"/64", "store=active"); e != nil {
-		logx.Printf("warning: IPv6 not captured: %v\n", e)
-	} else {
-		if e := run("netsh", "interface", "ipv6", "set", "subinterface", "interface="+idx, mtuArg, "store=active"); e != nil {
-			logx.Printf("warning: could not set IPv6 MTU: %v\n", e)
-		}
-		for _, p := range routes6 {
-			if e := run("netsh", "interface", "ipv6", "add", "route", "prefix="+p, "interface="+idx, "metric=1", "store=active"); e != nil {
-				logx.Printf("warning: IPv6 route %s: %v\n", p, e)
-			}
+	captureIPv6(idx, mtu, func() bool { return hasAddr(ifc, tunIP6) }, run)
+	return ifc.Index, nil
+}
+
+// captureIPv6 is best-effort: if it can't be set up, IPv4 still works and IPv6 stays on its normal path.
+// After a pause the adapter is the same one and still has its address; only the routes are gone.
+func captureIPv6(idx string, mtu int, hasAddr func() bool, run func(string, ...string) error) {
+	if !hasAddr() {
+		if e := run("netsh", "interface", "ipv6", "add", "address", "interface="+idx, "address="+tunIP6+"/64", "store=active"); e != nil && !hasAddr() {
+			logx.Printf("warning: IPv6 not captured: %v\n", e)
+			return
 		}
 	}
-	return ifc.Index, nil
+	if e := run("netsh", "interface", "ipv6", "set", "subinterface", "interface="+idx, "mtu="+strconv.Itoa(mtu), "store=active"); e != nil {
+		logx.Printf("warning: could not set IPv6 MTU: %v\n", e)
+	}
+	for _, p := range routes6 {
+		if e := run("netsh", "interface", "ipv6", "add", "route", "prefix="+p, "interface="+idx, "metric=1", "store=active"); e != nil {
+			logx.Printf("warning: IPv6 route %s: %v\n", p, e)
+		}
+	}
 }
 
 func delRoutes(idx int) {
