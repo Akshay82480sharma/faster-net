@@ -101,7 +101,7 @@ func (c *slotConn) Close() error {
 
 // DialPinned is DialTCP for front-ends that hand the conn to someone else to pump.
 func (b *Balancer) DialPinned(ctx context.Context, host string, port int) (net.Conn, error) {
-	c, sl, f, err := b.DialTCP(ctx, host, port)
+	c, sl, f, err := b.dial(ctx, host, port, true)
 	if err != nil {
 		return nil, err
 	}

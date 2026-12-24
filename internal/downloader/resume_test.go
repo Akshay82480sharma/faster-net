@@ -284,7 +284,7 @@ func TestTakeOver(t *testing.T) {
 	if first.ctx.Err() == nil {
 		t.Fatal("the silent connection goes on")
 	}
-	if bp.Failed(first) != 0 || bp.Done(first) || len(bp.pending) != 0 {
+	if _, held := bp.Failed(first, true); held || bp.Done(first) || len(bp.pending) != 0 {
 		t.Fatal("the old lease still counts")
 	}
 	bp.Progress(second, 100)
@@ -321,6 +321,29 @@ func TestSavedStateCannotLeaveTheFolder(t *testing.T) {
 		if n := len(m.GetTasks()); (n == 1) != (i == 0) {
 			t.Errorf("case %d: %d downloads accepted", i, n)
 		}
+	}
+}
+
+// A server that allows only a few connections at once must still give the whole file.
+func TestServerLimitsConnections(t *testing.T) {
+	s := newSite(t, 12<<20)
+	s.delay = 40 * time.Millisecond
+	var open, refused atomic.Int32
+	s.Server.Config.Handler = func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer open.Add(-1)
+			if open.Add(1) > 2 {
+				refused.Add(1)
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}(s.Server.Config.Handler)
+	m := NewManager(t.TempDir(), func() []nics.Nic { return []nics.Nic{{Name: "a"}, {Name: "b"}, {Name: "c"}} })
+	check(t, waitFor(t, m, start(t, m, s.URL+"/f"), ended), s.data)
+	if n := refused.Load(); n == 0 || n > 60 {
+		t.Errorf("the server had to refuse %d times", n)
 	}
 }
 

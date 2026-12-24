@@ -131,19 +131,21 @@ func (bp *BlockPool) Done(l *lease) bool {
 	return true
 }
 
-// Failed puts a lease's block at the head of the queue and returns how often it has failed now, or 0
-// if another connection has taken the block over.
-func (bp *BlockPool) Failed(l *lease) int {
+// Failed puts a lease's block at the head of the queue and returns how often it has failed now. held is
+// false if another connection has taken the block over. count says whether this one counts against the block.
+func (bp *BlockPool) Failed(l *lease, count bool) (tries int, held bool) {
 	bp.mu.Lock()
 	defer bp.mu.Unlock()
 	l.cancel()
 	if bp.inFlight[l.block.Index] != l {
-		return 0
+		return 0, false
 	}
 	delete(bp.inFlight, l.block.Index)
-	l.block.Attempts++
+	if count {
+		l.block.Attempts++
+	}
 	bp.pending = append([]*Block{l.block}, bp.pending...)
-	return l.block.Attempts
+	return l.block.Attempts, true
 }
 
 // Count returns how many bytes and blocks are there. Bytes of a block that is fetched again are

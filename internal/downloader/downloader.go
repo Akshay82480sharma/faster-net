@@ -484,6 +484,11 @@ func (e statusError) final() bool {
 	return e >= 400 && e < 500 && e != http.StatusRequestTimeout && e != http.StatusTooManyRequests && e != http.StatusTooEarly
 }
 
+// busy reports whether the server asked to be left alone for a while.
+func (e statusError) busy() bool {
+	return e == http.StatusTooManyRequests || e == http.StatusServiceUnavailable
+}
+
 // parseContentRange reads "bytes 0-99/1234". total is -1 if the server doesn't know it.
 func parseContentRange(s string) (start, end, total int64, ok bool) {
 	rest, found := strings.CutPrefix(strings.TrimSpace(s), "bytes ")
@@ -676,6 +681,10 @@ type blockRun struct {
 	worked  map[string]bool // adapters that completed a block
 	fail    context.CancelCauseFunc
 	running map[string]int // connections still at work, by adapter
+
+	remaining int // connections that did not leave because the server was busy
+	lastBytes int64
+	lastAt    time.Time
 }
 
 func (m *Manager) fetchBlocks(ctx context.Context, j *job, p *probed, f *os.File, have []int, cookies, referrer string) error {
@@ -705,7 +714,7 @@ func (m *Manager) fetchBlocks(ctx context.Context, j *job, p *probed, f *os.File
 	ctx, fail := context.WithCancelCause(ctx)
 	defer fail(nil)
 	r := &blockRun{m: m, j: j, pool: pool, f: f, link: p.url.String(), remote: p.remoteFile, cookies: cookies, referrer: referrer,
-		worked: map[string]bool{}, running: map[string]int{}, fail: fail}
+		worked: map[string]bool{}, running: map[string]int{}, fail: fail, remaining: n}
 	for i := range n {
 		r.running[adapters[i%len(adapters)].Name]++
 	}
@@ -783,6 +792,31 @@ func (r *blockRun) monitor(stop chan struct{}) {
 	}
 }
 
+// busyLimit is how long a server may answer nothing but "too busy" before the download stops.
+const busyLimit = 90 * time.Second
+
+// sinceProgress is how long ago the last byte arrived.
+func (r *blockRun) sinceProgress() time.Duration {
+	bytes, _ := r.pool.Count()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if bytes != r.lastBytes || r.lastAt.IsZero() {
+		r.lastBytes, r.lastAt = bytes, time.Now()
+	}
+	return time.Since(r.lastAt)
+}
+
+// leaveIfNotLast reports whether this connection may stop because others remain.
+func (r *blockRun) leaveIfNotLast() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.remaining <= 1 {
+		return false
+	}
+	r.remaining--
+	return true
+}
+
 const (
 	maxBlockAttempts  = 10
 	maxWorkerFailures = 4
@@ -795,7 +829,7 @@ func (r *blockRun) worker(ctx context.Context, id int, nic nics.Nic) {
 	defer r.leave(nic.Name)
 	status := func(s string) { r.j.update(func(t *Task) { t.Workers[id].Status = s }) }
 	defer status("done")
-	failures := 0
+	failures, throttled := 0, 0
 	for {
 		l := r.pool.Pop(ctx, id, nic.Name)
 		if l == nil {
@@ -807,7 +841,7 @@ func (r *blockRun) worker(ctx context.Context, id int, nic nics.Nic) {
 		})
 		wait, err := r.fetch(l, client, id, adapter)
 		if err == nil {
-			failures = 0
+			failures, throttled = 0, 0
 			if r.pool.Done(l) {
 				r.mu.Lock()
 				r.worked[nic.Name] = true
@@ -816,11 +850,13 @@ func (r *blockRun) worker(ctx context.Context, id int, nic nics.Nic) {
 			}
 			continue
 		}
-		tries := r.pool.Failed(l)
+		var code statusError
+		busy := errors.As(err, &code) && code.busy()
+		tries, held := r.pool.Failed(l, !busy)
 		if ctx.Err() != nil {
 			return
 		}
-		if tries == 0 { // another connection took the block over
+		if !held { // another connection took the block over
 			continue
 		}
 		if adapter != systemRoute && notAllowed(err) {
@@ -829,8 +865,24 @@ func (r *blockRun) worker(ctx context.Context, id int, nic nics.Nic) {
 			r.j.update(func(t *Task) { t.Workers[id].AdapterName = adapter })
 			continue
 		}
+		if busy {
+			// Too many connections for this server. The ones it does serve go on; the rest wait longer
+			// each time, and leave if there are others, so the download settles on what it allows.
+			status("idle")
+			throttled++
+			if r.sinceProgress() > busyLimit {
+				r.fail(fmt.Errorf("the server is too busy: %w", err))
+				return
+			}
+			if throttled > 2 && r.leaveIfNotLast() {
+				return
+			}
+			if !sleep(ctx, max(wait, min(time.Second<<min(throttled-1, 4), 10*time.Second))) {
+				return
+			}
+			continue
+		}
 		var disk diskError
-		var code statusError
 		switch {
 		case errors.Is(err, errChanged), errors.As(err, &disk):
 			r.fail(err)

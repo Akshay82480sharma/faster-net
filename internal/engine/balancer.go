@@ -177,7 +177,15 @@ func IsGamePort(port int) bool {
 
 // DialTCP connects to host:port over one NIC, failing over to the others on link-level errors.
 // On success the caller owns the returned slot and must Relay or Release it.
+// The slot is nil for a connection that goes around FasterNet the way the system picks.
 func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn, *Slot, Family, error) {
+	return b.dial(ctx, host, port, false)
+}
+
+// dial is DialTCP. captured says that the connection came out of the tunnel: then the system's own way
+// leads straight back into it, so a connection that goes around FasterNet is pinned to the normal
+// adapter instead, and there is always a slot.
+func (b *Balancer) dial(ctx context.Context, host string, port int, captured bool) (net.Conn, *Slot, Family, error) {
 	// The destination's family decides which NIC address is used; a host name stays IPv4.
 	f, network := Fam4, "tcp4"
 	if ip := net.ParseIP(host); ip != nil && ip.To4() == nil {
@@ -187,7 +195,8 @@ func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn
 	// Speedify Streaming Bypass & Local LAN Bypass:
 	// If the host or port matches a bypass rule, dial directly out via OS routing table
 	// without VPN tunnel encapsulation or NIC pinning.
-	if b.Bypass != nil && b.Bypass.Matches(host, port) {
+	bypass := b.Bypass != nil && b.Bypass.Matches(host, port)
+	if bypass && !captured {
 		d := net.Dialer{
 			Timeout:   b.ConnectTimeout,
 			KeepAlive: 30 * time.Second,
@@ -208,7 +217,9 @@ func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn
 	}
 	for {
 		var sl *Slot
-		if IsGamePort(port) {
+		if bypass {
+			sl = b.S.AcquireNormal(f, tried)
+		} else if IsGamePort(port) {
 			sl = b.S.AcquireGame(f, tried)
 		}
 		if sl == nil {
@@ -220,7 +231,7 @@ func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn
 		tried[sl.key] = struct{}{}
 		var conn net.Conn
 		var err error
-		if b.VPN != nil && b.VPN.IsActive() {
+		if b.VPN != nil && b.VPN.IsActive() && !bypass {
 			conn, err = b.VPN.DialTCP(ctx, sl, f, host, port)
 		} else {
 			d := net.Dialer{
@@ -266,15 +277,18 @@ func (b *Balancer) ListenUDPTarget(ctx context.Context, f Family, targetAddr net
 	if f == Fam6 {
 		network = "udp6"
 	}
-	game := false
+	game, bypass := false, false
 	if a, ok := targetAddr.(*net.UDPAddr); ok {
 		game = IsGamePort(a.Port)
+		bypass = b.Bypass != nil && b.Bypass.Matches(a.IP.String(), a.Port)
 	}
 	tried := map[string]struct{}{}
 	var lastErr error = &net.OpError{Op: "dial", Net: network, Err: syscall.ENETUNREACH}
 	for {
 		var sl *Slot
-		if game {
+		if bypass {
+			sl = b.S.AcquireNormal(f, tried)
+		} else if game {
 			sl = b.S.AcquireGame(f, tried)
 		}
 		if sl == nil {
@@ -287,7 +301,7 @@ func (b *Balancer) ListenUDPTarget(ctx context.Context, f Family, targetAddr net
 
 		var pc net.PacketConn
 		var err error
-		if b.VPN != nil && b.VPN.IsActive() && targetAddr != nil {
+		if b.VPN != nil && b.VPN.IsActive() && targetAddr != nil && !bypass {
 			pc, err = b.VPN.ListenUDP(ctx, sl, f, targetAddr)
 		} else {
 			lc := net.ListenConfig{Control: nics.ForceEgress(sl.Index(), f == Fam6)}

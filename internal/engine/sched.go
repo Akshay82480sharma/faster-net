@@ -782,6 +782,34 @@ func (s *Scheduler) AcquireGame(f Family, skip map[string]struct{}) *Slot {
 	return nil
 }
 
+// AcquireNormal picks the adapter a connection would use without FasterNet: a working one that is not a
+// phone, if there is one. Always the same, so a private network behind it stays reachable.
+func (s *Scheduler) AcquireNormal(f Family, skip map[string]struct{}) *Slot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var best *Slot
+	bestRank := math.MaxInt
+	for _, sl := range s.slots {
+		if _, no := skip[sl.key]; no || !sl.present || sl.ip(f) == nil || sl.priority == PriorityNever {
+			continue
+		}
+		rank := 0
+		if sl.state[f] == stateDown || s.now().Before(sl.downUntil[f]) {
+			rank += 2
+		}
+		if sl.isTether || sl.phone.Load() {
+			rank++
+		}
+		if rank < bestRank {
+			best, bestRank = sl, rank
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return best.take(f)
+}
+
 // AcquireFor picks a NIC that has an address of the given family.
 // Implements Speedify Adapter Priorities (Always, Secondary, Backup, Never)
 // and Overflow threshold logic.

@@ -49,6 +49,11 @@ and adds everything below. The older versions in this file are net-merge's.
   apk or pacman repositories.
 
 ### Fixed
+- **Merging no longer crashes on private network addresses.** Earlier test builds stopped as soon as an app opened a
+  connection to a server in your home, office or campus network that isn't right next to you. Such connections now use
+  your normal connection, without the proxy.
+- **Downloads and the speed test respect servers that limit connections.** They use fewer connections there instead of
+  asking again at once.
 - **Downloads can't be saved wrong any more.** If a server sent the whole file, or another part, instead of the part
   asked for, earlier test builds saved it in the wrong place and called the download complete.
 - **Cancelled and failed downloads no longer look like finished files.**
