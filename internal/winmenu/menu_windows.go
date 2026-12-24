@@ -445,7 +445,7 @@ func loop(ready chan struct{}) {
 	// alone. It is what keeps the menu sharp and correctly sized on any monitor, and across monitors.
 	pSetThreadDpiContext.Call(dpiPMv2)
 	hInst, _, _ = pGetModuleHandle.Call(0)
-	className, _ = windows.UTF16PtrFromString("NetMergeFluentMenu")
+	className, _ = windows.UTF16PtrFromString("FasterNetFluentMenu")
 	wndProcPtr = windows.NewCallback(wndProc)
 	arrow, _, _ := pLoadCursor.Call(0, 32512)
 	wc := wndClassEx{proc: wndProcPtr, inst: hInst, cursor: arrow, className: uintptr(unsafe.Pointer(className))}

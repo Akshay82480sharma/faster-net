@@ -3,7 +3,7 @@ package tun
 import "testing"
 
 // The weak-host restore file sits in Temp, so only the lines faster-net itself writes may reach netsh.
-func TestOnlyRestoreLinesNetMergeWritesAreUsed(t *testing.T) {
+func TestOnlyRestoreLinesFasterNetWritesAreUsed(t *testing.T) {
 	for _, ok := range []string{"ipv4 14 weakhostsend=enabled forwarding=disabled", "ipv6 7 weakhostsend=disabled forwarding=enabled"} {
 		if !restoreLine.MatchString(ok) {
 			t.Fatalf("refused its own line %q", ok)

@@ -174,7 +174,7 @@ func (s *speedIcon) loop(ready chan struct{}) {
 	runtime.LockOSThread() // a window belongs to the thread that made it
 	signal := sync.OnceFunc(func() { close(ready) })
 	defer signal() // start waits for this, whether or not the window could be made
-	className, _ := windows.UTF16PtrFromString("NetMergeSpeedIcon")
+	className, _ := windows.UTF16PtrFromString("FasterNetSpeedIcon")
 	inst, _, _ := pGetModuleHandle.Call(0)
 	wc := wndClassEx{proc: windows.NewCallback(speedWndProc), inst: inst, className: uintptr(unsafe.Pointer(className))}
 	wc.size = uint32(unsafe.Sizeof(wc))

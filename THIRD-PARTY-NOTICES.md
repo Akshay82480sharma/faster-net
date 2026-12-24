@@ -13,10 +13,9 @@ licenses (license texts are in each project's repository and in the Go module ca
 | golang.org/x/sys, golang.org/x/net, golang.org/x/time, golang.org/x/crypto | BSD-3-Clause | Windows and Linux system APIs, support code |
 | Other transitive modules (see `go.mod` / `go.sum`) | MIT / Apache-2.0 / BSD | |
 
-## net-merge
+## Earlier open-source work
 
-FasterNet is based on [net-merge](https://github.com/net-merge/net-merge) 0.4.7, MIT.
-The copyright notice is in `LICENSE`.
+FasterNet contains code from earlier MIT-licensed work. Its copyright notice and licence are in `LICENSE`.
 
 ## Prism Download Manager
 

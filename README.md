@@ -7,10 +7,9 @@
 <p align="center">
   <strong>Use Wi-Fi, Ethernet and your phone's internet at the same time</strong><br>
   Made by <strong>Akshay Sharma</strong><br>
-  Based on the open-source project <a href="https://github.com/net-merge/net-merge">net-merge</a>
 </p>
 
-**What FasterNet adds to net-merge:**
+**What it can do:**
 
 - **A dashboard** with live speeds, downloads and settings: `faster-net app`.
 - **A parallel downloader** that fetches one file over all your connections at once: `faster-net download <url>`.
@@ -48,18 +47,10 @@
   <sub>The app window, with sample speeds.</sub>
 </p>
 
-<p align="center">
-  <img src="docs/demo.gif" width="600" alt="Speed test on a Mac with Wi-Fi and an Android phone: the faster-net menu shows both connections carrying traffic, and the download reaches about 326 Mbit/s">
-  <br>
-  <sub>Recorded with net-merge, on a Mac with Wi-Fi + an Android phone. The menu shows both connections working at once. <a href="docs/demo.mp4">Watch the full 45-second video.</a></sub>
-</p>
-
 faster-net uses all your network adapters together. It works on **Windows, macOS and Linux**. It is free.
 You don't need an account, a server or a VPN.
 
-In net-merge's own test, with Wi-Fi + an Android USB tether + an iPhone hotspot and 9 downloads at once, the total
-was **232-303 Mbit/s**. The fastest connection alone gave about 121 Mbit/s. FasterNet hasn't been measured separately
-yet, and your result depends on your connections.
+How much faster it gets depends on your connections and on the app: see [How it helps](#how-it-helps).
 
 ## How it helps
 
@@ -75,7 +66,6 @@ spread over all your links.
 - **Smart:** new connections are shared out evenly, or by speed with `faster-net mode speed`. A link with no
   internet gets none until it works again.
 - **Safe:** if faster-net crashes, your internet keeps working.
-- **Light:** about 0.18 CPU cores per 100 Mbit/s, measured with net-merge.
 
 ## Install
 
