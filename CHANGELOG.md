@@ -62,6 +62,10 @@ and adds everything below. The older versions in this file are net-merge's.
 - **The dashboard shows which connections really have internet.** It used to call all of them "up".
 - **Single addresses can go around FasterNet.** `faster-net bypass add 203.0.113.7` used to save them as a site name.
 - **The tray menu no longer freezes for a moment** each time Windows is asked about the hotspot.
+- **The app window opens at once.** Windows' permission prompt now comes when you press *Start merging*. It used to come
+  first, and if you missed it, nothing seemed to happen.
+- **FasterNet keeps a log when started from the app**, in `%LOCALAPPDATA%\faster-net\faster-net.log`, and shows a
+  message if it can't start. It used to wait unseen instead.
 - **`Run-FasterNet.bat` no longer switches your hotspot on.** Share it from the app when you want to.
 - **Games really stay on one connection.** In earlier test builds this only worked for login and chat, not for the
   matches themselves.

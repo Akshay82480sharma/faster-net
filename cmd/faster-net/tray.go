@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -18,6 +19,16 @@ import (
 	"faster-net/internal/tray"
 	"faster-net/internal/tun"
 )
+
+// hiddenLog is the flags that make a tray without a visible window keep a log. On Windows its console is
+// only hidden, so the tray itself can't tell that nobody sees its messages. Elsewhere the macOS
+// passwordless rule only matches a bare `tray`.
+func hiddenLog(stateDir string) []string {
+	if runtime.GOOS != "windows" {
+		return nil
+	}
+	return []string{"-stats", "0", "-log", filepath.Join(stateDir, "faster-net.log")}
+}
 
 func cmdTray(args []string) {
 	fs := flag.NewFlagSet("tray", flag.ExitOnError)
@@ -33,12 +44,16 @@ func cmdTray(args []string) {
 		if c.stateDir != state.DefaultDir() { // the macOS passwordless rule only matches a bare `tray`
 			child = append(child, "-state-dir", c.stateDir)
 		}
+		if *hidden && c.logFile == "" {
+			child = append(child, hiddenLog(c.stateDir)...)
+		}
 		if err := platform.RelaunchTray(child, *hidden); err != nil {
 			die(err)
 		}
 		fmt.Println("Approve the admin prompt. Look for the faster-net icon in the system tray (^ overflow arrow) or menu bar.")
 		return
 	}
+	unseen = c.logFile != "" // only a tray without a visible window is given one
 	if !platform.SingleInstance() {
 		fmt.Println("faster-net is already running.")
 		return
@@ -75,7 +90,7 @@ func cmdTray(args []string) {
 		ns, _ := c.nics()
 		return ns
 	})
-	dlServer, _ := downloader.StartServer("127.0.0.1:42424", dlMgr)
+	dlServer, _ := startDashboard(dashboardAddr, dlMgr)
 	if dlServer != nil {
 		defer dlServer.Close()
 		rememberDownloads(dlMgr)

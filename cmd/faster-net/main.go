@@ -521,9 +521,13 @@ func main() {
 	}
 }
 
+// unseen is set when the console exists but is hidden: an error needs a message box there, and waiting
+// for Enter would leave a process nobody can see or close.
+var unseen bool
+
 func die(err error) {
 	fmt.Fprintln(os.Stderr, "error:", err)
-	if !platform.HasConsole() {
+	if unseen || !platform.HasConsole() {
 		platform.ShowError(err.Error())
 	} else if platform.IsDoubleClicked() {
 		pauseExit()
@@ -633,7 +637,7 @@ func cmdRun(args []string) {
 		ns, _ := c.nics()
 		return ns
 	})
-	dlServer, _ := downloader.StartServer("127.0.0.1:42424", dlMgr)
+	dlServer, _ := startDashboard(dashboardAddr, dlMgr)
 	if dlServer != nil {
 		defer dlServer.Close()
 		rememberDownloads(dlMgr)
@@ -1145,54 +1149,4 @@ func cmdDownload(args []string) {
 			return
 		}
 	}
-}
-
-func cmdApp(args []string) {
-	fs := flag.NewFlagSet("app", flag.ExitOnError)
-	var c common
-	c.register(fs)
-	fs.Parse(args)
-
-	// Check if port 42424 is already answering
-	conn, err := net.DialTimeout("tcp", "127.0.0.1:42424", 200*time.Millisecond)
-	if err == nil {
-		conn.Close()
-		platform.OpenDesktopApp()
-		return
-	}
-
-	// Try starting tray in background if not already running
-	if !platform.InstanceRunning() {
-		wait := 150 // up to 15 seconds: starting can take a while with phones connected
-		if err := platform.RelaunchTray([]string{"tray"}, true); err != nil {
-			wait = 0 // the user said no to administrator rights
-		}
-		for i := 0; i < wait; i++ {
-			time.Sleep(100 * time.Millisecond)
-			if c, err := net.DialTimeout("tcp", "127.0.0.1:42424", 100*time.Millisecond); err == nil {
-				c.Close()
-				platform.OpenDesktopApp()
-				return
-			}
-		}
-	}
-
-	// If tray didn't start or couldn't elevate, host the web dashboard server directly!
-	dlMgr := downloader.NewManager("", func() []nics.Nic {
-		ns, _, _ := nics.DiscoverNicsDetailed(nil, nil)
-		return ns
-	})
-	srv, err := downloader.StartServer("127.0.0.1:42424", dlMgr)
-	if err != nil {
-		die(err)
-	}
-	defer srv.Close()
-	rememberDownloads(dlMgr)
-
-	platform.OpenDesktopApp()
-
-	// Keep server running in background
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-	<-sig
 }

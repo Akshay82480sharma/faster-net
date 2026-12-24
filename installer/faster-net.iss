@@ -61,13 +61,13 @@ Source: "THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]
-Name: "{autoprograms}\FasterNet"; Filename: "{app}\faster-net.exe"; Parameters: "app"; IconFilename: "{app}\faster-net.ico"; Comment: "Use Wi-Fi, Ethernet and phone internet at the same time"
-Name: "{autodesktop}\FasterNet"; Filename: "{app}\faster-net.exe"; Parameters: "app"; IconFilename: "{app}\faster-net.ico"; Tasks: desktopicon
+Name: "{autoprograms}\FasterNet"; Filename: "{app}\faster-net-tray.exe"; Parameters: "app"; IconFilename: "{app}\faster-net.ico"; Comment: "Use Wi-Fi, Ethernet and phone internet at the same time"
+Name: "{autodesktop}\FasterNet"; Filename: "{app}\faster-net-tray.exe"; Parameters: "app"; IconFilename: "{app}\faster-net.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\faster-net.exe"; Parameters: "autostart on"; Flags: runhidden; Tasks: autostart; StatusMsg: "Enabling start at sign-in..."
 ; The installer is already elevated, so the app starts without a second UAC prompt.
-Filename: "{app}\faster-net.exe"; Parameters: "app"; Description: "Launch FasterNet v3.0 Desktop App"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\faster-net-tray.exe"; Parameters: "app"; Description: "Launch FasterNet v3.0 Desktop App"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{app}\faster-net.exe"; Parameters: "autostart off"; Flags: runhidden; RunOnceId: "AutostartOff"

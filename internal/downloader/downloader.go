@@ -269,6 +269,18 @@ func (m *Manager) finish(j *job, err error) {
 // Pause stops a running download and keeps what is there.
 func (m *Manager) Pause(id string) bool { return m.stop(id, "paused") }
 
+// PauseAll pauses every running download, before another copy of FasterNet takes over.
+func (m *Manager) PauseAll() {
+	for _, t := range m.GetTasks() {
+		if t.Active() {
+			m.Pause(t.ID)
+		}
+	}
+}
+
+// Busy reports whether a download is running.
+func (m *Manager) Busy() bool { return slices.ContainsFunc(m.GetTasks(), (*Task).Active) }
+
 // CancelTask stops a download and deletes what is there of it.
 func (m *Manager) CancelTask(id string) bool { return m.stop(id, "cancelled") }
 

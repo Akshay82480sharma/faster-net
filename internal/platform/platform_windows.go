@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -77,11 +78,16 @@ func RelaunchElevated(args []string, hidden bool) error {
 	var hwnd windows.Handle
 	if r, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleWindow").Call(); r != 0 {
 		hwnd = windows.Handle(r)
+	} else if r, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("GetForegroundWindow").Call(); r != 0 {
+		hwnd = windows.Handle(r) // the dashboard: a prompt for a background program only flashes on the taskbar
 	}
 
 	err = windows.ShellExecute(hwnd, verb, file, params, dir, show)
 	if err == nil {
 		return nil
+	}
+	if errors.Is(err, windows.ERROR_CANCELLED) { // the user said no: don't ask a second time
+		return err
 	}
 
 	// Fallback: PowerShell Start-Process elevation

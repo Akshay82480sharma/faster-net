@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"faster-net/internal/engine"
@@ -45,6 +46,9 @@ type Server struct {
 	statusProvider func() map[string]interface{}
 	vpnToggler     func(bool) error
 	engineToggler  func(bool) error
+	elevate        func() error // asks for administrator rights, nil if there is nothing to ask for
+	http           *http.Server
+	requests       atomic.Int64
 	sampler        *speedSampler
 }
 
@@ -86,6 +90,7 @@ func StartServer(addr string, mgr *Manager) (*Server, error) {
 	mux.HandleFunc("/api/events", guard(http.MethodGet, false, s.handleEvents))
 	mux.HandleFunc("/api/open-folder", guard(http.MethodPost, false, s.handleOpenFolder))
 	mux.HandleFunc("/api/engine/deconflict", guard(http.MethodPost, false, s.handleDeconflict))
+	mux.HandleFunc("/api/engine/elevate", guard(http.MethodPost, false, s.handleElevate))
 	mux.HandleFunc("/api/engine/toggle", guard(http.MethodPost, false, s.handleEngineToggle))
 	mux.HandleFunc("/api/vpn/toggle", guard(http.MethodPost, false, s.handleVpnToggle))
 	mux.HandleFunc("/api/speedtest", guard(http.MethodPost, false, s.handleSpeedtest))
@@ -104,9 +109,13 @@ func StartServer(addr string, mgr *Manager) (*Server, error) {
 	// Serve FasterNet Web Desktop Dashboard
 	mux.Handle("/", ui.Handler())
 
+	s.http = &http.Server{Handler: secure(ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.requests.Add(1)
+		mux.ServeHTTP(w, r)
+	}))}
 	go func() {
 		logx.Printf("⚡ [FasterNet Unified App] Desktop Dashboard ready at http://%s\n", addr)
-		if err := http.Serve(ln, secure(ln, mux)); err != nil && err != http.ErrServerClosed {
+		if err := s.http.Serve(ln); err != nil && err != http.ErrServerClosed {
 			logx.Printf("dashboard server error: %v\n", err)
 		}
 	}()
@@ -130,10 +139,7 @@ func (s *Server) Close() error {
 	if s.bridge != nil {
 		_ = s.bridge.Close()
 	}
-	if s.listener != nil {
-		return s.listener.Close()
-	}
-	return nil
+	return s.http.Close() // open connections too, so the browser goes to whoever serves the port next
 }
 
 func (s *Server) startBandwidthSampler() {
@@ -301,10 +307,12 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		overflowMbps = spCfg.OverflowMbps
 	}
 
+	canMerge := s.engineToggler != nil || platform.InstanceRunning()
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":          "online",
 		"engine_active":   engineActive,
-		"can_merge":       s.engineToggler != nil || platform.InstanceRunning(),
+		"can_merge":       canMerge,
+		"can_ask":         !canMerge && s.elevator() != nil,
 		"total_down_mbps": totalDown,
 		"total_up_mbps":   totalUp,
 		"vpn_active":      vpnActive,
@@ -446,6 +454,36 @@ func (s *Server) handleDeconflict(w http.ResponseWriter, r *http.Request) {
 		"actions": actions,
 		"message": msg,
 	})
+}
+
+// SetElevator sets how a dashboard without administrator rights asks for them. ask returns once the user
+// has answered; nil means yes.
+func (s *Server) SetElevator(ask func() error) {
+	s.mu.Lock()
+	s.elevate = ask
+	s.mu.Unlock()
+}
+
+func (s *Server) elevator() func() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.elevate
+}
+
+// Requests counts what the dashboard and browsers have asked for, to tell whether a window is still open.
+func (s *Server) Requests() int64 { return s.requests.Load() }
+
+func (s *Server) handleElevate(w http.ResponseWriter, r *http.Request) {
+	ask := s.elevator()
+	if ask == nil {
+		http.Error(w, "FasterNet already has what it needs", http.StatusConflict)
+		return
+	}
+	if err := ask(); err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }
 
 func (s *Server) handleEngineToggle(w http.ResponseWriter, r *http.Request) {

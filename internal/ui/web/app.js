@@ -77,6 +77,7 @@ function showPage() {
 addEventListener("hashchange", showPage);
 
 /* home */
+let asking = false, takingOver = 0;
 let status = null, rows = "", history = [], switching = null;
 
 function linkRow(a) {
@@ -115,11 +116,13 @@ function showStatus(s) {
   if (switching !== null && switching.want === on) switching = null;
   const btn = $("mergeBtn");
   btn.classList.toggle("on", on);
-  btn.disabled = switching !== null || !s.can_merge;
-  btn.textContent = switching ? (switching.want ? "Starting" : "Pausing") : on ? "Pause merging" : "Start merging";
+  btn.disabled = switching !== null || asking || !(s.can_merge || s.can_ask);
+  btn.textContent = asking ? "Waiting for Windows" : switching ? (switching.want ? "Starting" : "Pausing") : on ? "Pause merging" : "Start merging";
   $("heroTitle").textContent = on ? (usable.length > 1 ? `${usable.length} connections, one internet` : "Merging is on, with one connection")
     : adapters.length > 1 ? `${adapters.length} connections ready` : adapters.length ? "One connection so far" : "No connection found";
-  $("heroText").textContent = !s.can_merge ? "Merging needs administrator rights. Close FasterNet, start it again and choose Yes when Windows asks."
+  $("heroText").textContent = asking ? "Choose Yes when Windows asks for permission. If you don't see the question, look for a shield flashing on the taskbar."
+    : s.can_ask ? (adapters.length > 1 ? "Press Start merging to use them together. Windows asks for permission first." : "Merging needs two or more. Windows asks for permission when you start.")
+    : !s.can_merge ? "Merging needs administrator rights. Close FasterNet, start it again and choose Yes when Windows asks."
     : on ? (usable.length > 1 ? "New connections are shared out over all of them." : "Add another one to get more speed.")
     : adapters.length > 1 ? "Merging is off, so your apps use one of them." : "FasterNet needs two or more to make a difference.";
   $("addPhone").hidden = adapters.length > 1;
@@ -195,7 +198,22 @@ function drawChart() {
 }
 new ResizeObserver(() => { if (status && !$("home").hidden) { drawStrands(); drawChart(); } }).observe($("flow"));
 
+// Without administrator rights the button asks for them first. A copy that has them then takes this
+// window over and starts merging by itself as soon as two connections work.
+async function askWindows() {
+  asking = true;
+  showStatus(status);
+  try {
+    await api("engine/elevate", {});
+    takingOver = Date.now() + 45000;
+  } catch (e) {
+    toast(e.message);
+  }
+  asking = false;
+  poll();
+}
 $("mergeBtn").addEventListener("click", async () => {
+  if (status.can_ask) return askWindows();
   const want = !status.engine_active, mine = { want };
   switching = mine;
   showSwitching();
@@ -443,7 +461,18 @@ addEventListener("focus", async () => {
 
 /* polling: one request of a kind at a time */
 async function poll() {
-  try { showStatus(await api("status")); $("offline").hidden = true; } catch { $("offline").hidden = false; }
+  try {
+    const s = await api("status");
+    if (takingOver) {
+      if (s.can_merge && !s.can_ask) { takingOver = 0; pollHotspot(true); }
+      else if (Date.now() > takingOver) { takingOver = 0; toast("FasterNet didn't start. Its log is faster-net.log in %LOCALAPPDATA%\\faster-net."); }
+    }
+    showStatus(s);
+    $("offline").hidden = true;
+  } catch {
+    if (takingOver > Date.now()) $("heroText").textContent = "Starting FasterNet with permission";
+    else { takingOver = 0; $("offline").hidden = false; }
+  }
 }
 async function pollTasks() {
   try { const all = await api("tasks") || []; showTasks(all); showTest(all); } catch { /* poll says when FasterNet is gone */ }
