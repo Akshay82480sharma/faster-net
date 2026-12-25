@@ -14,7 +14,7 @@ async function run({ running = true, post = 200, tasks = [], config = {}, item =
   const chrome = {
     runtime: { onInstalled: on() },
     contextMenus: { onClicked: on() },
-    storage: { local: { get: async () => ({ interceptExtensions: ["zip"], minSizeMB: 5, ...config }) } },
+    storage: { local: { get: async () => ({ interceptExtensions: ["zip"], minSizeMB: 1, ...config }) } },
     cookies: { getAll: async () => [{ name: "a", value: "1" }] },
     notifications: { create: n => said.push(n.title) },
     downloads: {
@@ -28,7 +28,7 @@ async function run({ running = true, post = 200, tasks = [], config = {}, item =
     if (!running) throw new TypeError("Failed to fetch");
     const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => String(body) });
     if (url.endsWith("/ping")) return reply(200, {});
-    if (url.endsWith("/download")) { did.push("send " + JSON.parse(options.body).cookies); return reply(post, post < 300 ? { id: "t", filename: "f.zip" } : "refused"); }
+    if (url.endsWith("/download")) { const body = JSON.parse(options.body); did.push("send " + body.cookies + (body.referrer ? " from " + body.referrer : "")); return reply(post, post < 300 ? { id: "t", filename: "f.zip" } : "refused"); }
     if (tasks[polls] === "gone") throw new TypeError("Failed to fetch");
     return reply(200, [{ id: "t", ...tasks[Math.min(polls++, tasks.length - 1)] }]);
   };
@@ -51,6 +51,9 @@ const cases = {
   "switched off": [{ config: { autoIntercept: false } }, "", ""],
   "not a wanted file": [{ item: { url: "https://x.example/a.html" } }, "", ""],
   "big unknown file": [{ item: { url: "https://x.example/get", totalBytes: 9e6 }, tasks: [good] }, "pause,send a=1,cancel,erase", "FasterNet is downloading it"],
+  "2 MB file": [{ item: { url: "https://x.example/get", totalBytes: 2e6 }, tasks: [good] }, "pause,send a=1,cancel,erase", "FasterNet is downloading it"],
+  "tiny file": [{ item: { url: "https://x.example/get", totalBytes: 2e5 } }, "", ""],
+  "page it came from": [{ item: { referrer: "https://x.example/page" }, tasks: [good] }, "pause,send a=1 from https://x.example/page,cancel,erase", "FasterNet is downloading it"],
   "page's own data": [{ item: { url: "blob:https://x.example/1" } }, "", ""],
 };
 await Promise.all(Object.entries(cases).map(async ([name, [setup, did, said]]) => assert.deepEqual(await run(setup), { did, said }, name)));

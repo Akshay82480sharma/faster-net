@@ -205,7 +205,7 @@ func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":  "ok",
-		"version": "3.0.1",
+		"version": "3.1.0",
 		"service": "FasterNet Unified App",
 	})
 }
@@ -301,7 +301,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	s.sampler.mu.RUnlock()
 
-	mode := "aggregate"
+	mode := state.DefaultMode
 	overflowMbps := 0.0
 	if spCfg != nil {
 		if spCfg.Mode != "" {

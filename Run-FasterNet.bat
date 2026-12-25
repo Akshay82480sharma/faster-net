@@ -25,7 +25,7 @@ if exist "dist\faster-net.exe" (
     cd dist
 )
 
-faster-net.exe run -mode aggregate
+faster-net.exe run
 
 if %errorLevel% neq 0 (
     echo.

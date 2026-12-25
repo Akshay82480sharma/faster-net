@@ -23,6 +23,10 @@ type SpeedifyConfig struct {
 	GameTunnel    bool              `json:"game_tunnel,omitempty"` // blocked games may use the tunnel in GameTunnelPath
 }
 
+// DefaultMode is used until a mode is chosen. Links are rarely equally fast, and then sharing connections
+// out evenly leaves the fast one waiting for the slow one.
+const DefaultMode = "speed"
+
 func SpeedifyConfigPath(dir string) string {
 	return filepath.Join(limitsDir(dir), "speedify.json")
 }
@@ -34,7 +38,7 @@ func LoadSpeedifyConfig(dir string) (*SpeedifyConfig, error) {
 		return &SpeedifyConfig{
 			Version:    1,
 			Priorities: make(map[string]string),
-			Mode:       "aggregate",
+			Mode:       DefaultMode,
 		}, nil
 	}
 	if err != nil {
@@ -48,7 +52,7 @@ func LoadSpeedifyConfig(dir string) (*SpeedifyConfig, error) {
 		cfg.Priorities = make(map[string]string)
 	}
 	if cfg.Mode == "" {
-		cfg.Mode = "aggregate"
+		cfg.Mode = DefaultMode
 	}
 	return &cfg, nil
 }

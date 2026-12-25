@@ -107,8 +107,8 @@ func cmdMode(args []string) {
 	if len(rest) == 0 {
 		fmt.Printf("Current Bonding Mode: %s\n", strings.ToUpper(cfg.Mode))
 		fmt.Println("Available modes:")
-		fmt.Println("  speed      : faster links get more connections")
-		fmt.Println("  aggregate  : shared out evenly (default)")
+		fmt.Println("  speed      : faster links get more connections (default)")
+		fmt.Println("  aggregate  : shared out evenly")
 		fmt.Println("  streaming  : the least busy link gets the next connection")
 		fmt.Println("  redundant  : the link with the fewest connections gets the next one; nothing is sent twice yet")
 		fmt.Println("\nUsage: faster-net mode <speed|aggregate|streaming|redundant>")

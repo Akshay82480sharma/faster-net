@@ -3,6 +3,23 @@
 What changed in each release. Each version's section becomes its GitHub release notes, so add the
 entry here before pushing a version tag.
 
+## [Unreleased]
+
+### Changed
+- **Faster links now get more of the new connections by default.** In tests with simulated links of different speeds, several
+  downloads or uploads at once finished about 1.3 to 3.5 times as fast as with even sharing; with equal links there was
+  no difference. If you saved any connection settings before, your mode stays. To share evenly, choose *Settings > Evenly*
+  or run `faster-net mode aggregate`.
+- **`-mode aggregate` now wins over the saved mode,** like the other modes.
+- **The Windows installer starts FasterNet at sign-in** unless you untick it, so downloads and uploads go through it
+  without opening it first. An update keeps the choice you made before.
+- **The browser extension takes over downloads from 1 MB,** not only from 5 MB. It also tells the site which page
+  the download came from, as some sites refuse it otherwise.
+
+### Fixed
+- **Windows no longer shows the network as "net-merge".** It remembered the name from an early test build. It now says
+  "FasterNet".
+
 ## [3.0.1] - 2026-12-24
 
 ### Fixed

@@ -1,7 +1,7 @@
 ; Inno Setup script. Built by scripts/build.ps1 (needs dist/ filled first):
 ;   ISCC /DVersion=0.1.0 installer\faster-net.iss
 #ifndef Version
-  #define Version "3.0.1"
+  #define Version "3.1.0"
 #endif
 
 [Setup]
@@ -40,7 +40,7 @@ UsedUserAreasWarning=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "autostart"; Description: "Start faster-net when I sign in (no UAC prompt)"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "autostart"; Description: "Start faster-net when I sign in (no UAC prompt)"; GroupDescription: "Startup:"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]

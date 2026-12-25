@@ -61,7 +61,7 @@ spread over all your links.
   connection does not get faster. `faster-net download` splits a file into several connections, and browsers
   can too; see the tip under [Use it](#use-it).
 - **Works for every app**, TCP and UDP, IPv4 and IPv6. You do not set up a proxy.
-- **Smart:** new connections are shared out evenly, or by speed with `faster-net mode speed`. A link with no
+- **Smart:** faster links get more of the new connections. `faster-net mode aggregate` shares them out evenly instead. A link with no
   internet gets none until it works again.
 - **Safe:** if faster-net crashes, your internet keeps working.
 
@@ -82,8 +82,8 @@ irm https://raw.githubusercontent.com/Akshay82480sharma/faster-net/main/install.
 Antivirus blocked it? Download [faster-net-setup.exe](https://github.com/Akshay82480sharma/faster-net/releases/latest/download/faster-net-setup.exe)
 and double-click it instead.
 
-That's it: faster-net is installed and its icon appears in the menu bar or tray. To start it at sign-in, tick
-*Start at sign-in* in its menu. To update, run the same command again.
+That's it: faster-net is installed and its icon appears in the menu bar or tray. On Windows it also starts at
+sign-in; untick *Start at sign-in* in its menu if you don't want that. On macOS and Linux, tick it there. To update, run the same command again.
 
 <details>
 <summary><strong>Rather type the commands yourself?</strong> One block per system, each ready to paste.</summary>
@@ -251,7 +251,11 @@ on your other connection when it is at least as fast; see [Use it](#use-it).
 
 Tips:
 - Torrent clients already use every connection. Leave qBittorrent's network interface on *Any interface*.
-- **Faster browser downloads.** A browser downloads a file over one connection, so it uses one link. Chrome,
+- **Send browser downloads to FasterNet by themselves.** In the app, open *Settings > Browser* and add the extension
+  once. From then on it hands over downloads of 1 MB and more, and FasterNet splits them over all your
+  connections. Browsers don't let a program add an extension for you.
+- **Uploads** go through FasterNet without any setup. Several at once use all your links; one single upload uses one link.
+- **Without the extension.** A browser downloads a file over one connection, so it uses one link. Chrome,
   Edge, Brave and other Chromium browsers can split it over several connections instead:
   1. Open `chrome://flags/#enable-parallel-downloading` (Edge: `edge://flags/#enable-parallel-downloading`,
      Brave: `brave://flags/#enable-parallel-downloading`).

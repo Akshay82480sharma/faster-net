@@ -98,6 +98,9 @@ func configure(name string, mtu int, ip4 netip.Prefix) (int, error) {
 		}
 	}
 	captureIPv6(idx, mtu, func() bool { return hasAddr(ifc, tunIP6) }, run)
+	if g := wun.WintunStaticRequestedGUID; g != nil {
+		go nameNetwork(*g)
+	}
 	return ifc.Index, nil
 }
 

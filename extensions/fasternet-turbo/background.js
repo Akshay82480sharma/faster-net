@@ -1,9 +1,12 @@
 // FasterNet Turbo Background Service Worker (Manifest V3)
 const API_URL = "http://127.0.0.1:42424/api";
 const WAIT_MS = 60000; // how long FasterNet gets to receive the first bytes
+// Smaller files are done before splitting them could help. The browser fetches those itself, which goes
+// through FasterNet's adapter like all other traffic.
+const MIN_SIZE_MB = 1;
 
 // Initialize Context Menu and Defaults on Install
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.contextMenus.create({
     id: "fasternet-download-link",
     title: "Download with FasterNet",
@@ -11,10 +14,12 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 
   chrome.storage.local.get(["autoIntercept", "minSizeMB", "interceptExtensions"], (res) => {
+    // Up to 3.0.1 only files over 5 MB went to FasterNet. There was no way to choose that.
+    if (details?.reason === "update" && res.minSizeMB === 5) chrome.storage.local.set({ minSizeMB: MIN_SIZE_MB });
     if (res.autoIntercept === undefined) {
       chrome.storage.local.set({
         autoIntercept: true,
-        minSizeMB: 5,
+        minSizeMB: MIN_SIZE_MB,
         interceptExtensions: [
           "exe", "zip", "iso", "msi", "dmg", "pkg", "tar", "gz", "7z", "rar",
           "mp4", "mkv", "avi", "mov", "bin", "apk", "pdf", "whl", "tar.gz",
@@ -53,7 +58,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
   }
   let task;
   try {
-    task = await sendToFasterNet(url, item.filename);
+    task = await sendToFasterNet(url, item.filename, item.referrer);
     await received(task.id);
   } catch (err) {
     await chrome.downloads.resume(item.id).catch(() => {});
@@ -70,7 +75,7 @@ function wanted(item, url, config) {
   let path = url.toLowerCase();
   try { path = new URL(url).pathname.toLowerCase(); } catch { /* keep the whole address */ }
   const known = (config.interceptExtensions || []).some(ext => path.endsWith("." + ext) || name.endsWith("." + ext));
-  return known || item.totalBytes > (config.minSizeMB || 5) * 1024 * 1024;
+  return known || item.totalBytes > (config.minSizeMB ?? MIN_SIZE_MB) * 1024 * 1024;
 }
 
 async function isRunning() {
@@ -81,8 +86,9 @@ async function isRunning() {
   }
 }
 
-async function sendToFasterNet(url, filename) {
+async function sendToFasterNet(url, filename, referrer) {
   const payload = { url, filename: filename || "" };
+  if (/^https?:/i.test(referrer || "")) payload.referrer = referrer; // some sites refuse a download without it
   try {
     const cookies = await chrome.cookies.getAll({ url });
     if (cookies.length) payload.cookies = cookies.map(c => `${c.name}=${c.value}`).join("; ");

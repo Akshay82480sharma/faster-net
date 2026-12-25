@@ -28,3 +28,17 @@ func TestBypassSortsWhatTheUserTyped(t *testing.T) {
 		t.Fatalf("left: %+v", c)
 	}
 }
+
+// Without a choice the mode is the default; a saved "aggregate" is a choice and stays.
+func TestDefaultMode(t *testing.T) {
+	dir := t.TempDir()
+	if c, err := LoadSpeedifyConfig(dir); err != nil || c.Mode != DefaultMode {
+		t.Fatalf("new install: %+v, %v", c, err)
+	}
+	if err := SaveSpeedifyConfig(dir, &SpeedifyConfig{Mode: "aggregate"}); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := LoadSpeedifyConfig(dir); err != nil || c.Mode != "aggregate" {
+		t.Fatalf("saved choice: %+v, %v", c, err)
+	}
+}

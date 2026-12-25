@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FasterNet Turbo - Multi-WAN Parallel Downloader",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "Dynamically splits any browser download into parallel chunks bonded across all your Wi-Fi, Ethernet, and phone connections.",
   "permissions": [
     "downloads",

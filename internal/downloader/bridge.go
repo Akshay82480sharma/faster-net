@@ -124,7 +124,7 @@ func (bs *BridgeServer) handlePing(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"app":     "faster-net",
-		"version": "3.0.1",
+		"version": "3.1.0",
 		"api":     1,
 	})
 }

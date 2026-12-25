@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -151,7 +152,7 @@ func (c *common) register(fs *flag.FlagSet) {
 	fs.BoolVar(&c.cloudflare, "cloudflare", false, "send traffic through the Cloudflare WARP app, which must be installed")
 	fs.BoolVar(&c.warp, "warp", false, "same as -cloudflare")
 	fs.StringVar(&c.gameNic, "game-nic", "", "adapter for game traffic (Valorant, CS2) (default: auto-detect mobile phone tether)")
-	fs.StringVar(&c.mode, "mode", "aggregate", "balancing mode: aggregate (even multi-phone bonding), speed (proportional to peak), roundrobin")
+	fs.StringVar(&c.mode, "mode", "", "balancing mode: speed (faster links get more), aggregate (shared out evenly), streaming, redundant or roundrobin (default: the saved choice, or speed)")
 	fs.Float64Var(&c.minWeight, "min-weight", 0.5, "lowest automatic weight of a working link (0.05-1.0)")
 	fs.BoolVar(&c.fixTethers, "fix-tethers", true, "automatically detect and resolve IP collisions among multiple USB tethers")
 }
@@ -236,9 +237,9 @@ func (c *common) boot(mode func() string) (*engine.Scheduler, *engine.Balancer, 
 	}
 	sched := engine.NewScheduler(nics)
 	sched.SetAuto(c.auto && len(c.weights) == 0)
-	bMode, ok := engine.ParseMode(c.mode)
+	bMode, ok := engine.ParseMode(cmp.Or(c.mode, state.DefaultMode))
 	if !ok {
-		return nil, nil, fmt.Errorf("-mode must be aggregate, speed, or roundrobin, got %q", c.mode)
+		return nil, nil, fmt.Errorf("-mode must be speed, aggregate, streaming, redundant or roundrobin, got %q", c.mode)
 	}
 	sched.SetMode(bMode)
 	sched.SetMinWeight(c.minWeight)
@@ -274,7 +275,7 @@ func (c *common) boot(mode func() string) (*engine.Scheduler, *engine.Balancer, 
 	}
 
 	bal := engine.NewBalancer(sched)
-	live := &liveSettings{dir: c.stateDir, sched: sched, bal: bal, fixedMode: c.mode != "aggregate"}
+	live := &liveSettings{dir: c.stateDir, sched: sched, bal: bal, fixedMode: c.mode != ""}
 	live.apply()
 	v6, ok := engine.ParseV6Mode(c.ipv6)
 	if !ok {
@@ -433,7 +434,7 @@ func formatNICs(snap []engine.SlotStats, aliases ...map[string]string) string {
 
 // Set at build time: -X main.version=... and, for the windowless tray build, -X main.defaultCmd=tray.
 var (
-	version    = "v3.0.1"
+	version    = "v3.1.0"
 	defaultCmd = ""
 )
 
