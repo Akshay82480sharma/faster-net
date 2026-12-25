@@ -3,7 +3,7 @@
 What changed in each release. Each version's section becomes its GitHub release notes, so add the
 entry here before pushing a version tag.
 
-## [Unreleased]
+## [3.1.0] - 2026-12-25
 
 ### Changed
 - **Faster links now get more of the new connections by default.** In tests with simulated links of different speeds, several
